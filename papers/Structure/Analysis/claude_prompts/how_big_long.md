@@ -88,13 +88,29 @@ Log your work.
 ### Coding
 
 Before any prompt below: read this whole file, in particular the plan, both
-rounds of Q&A/Planning (the answers marked `>A.` are decisions), and the
-Specifications here. Follow the Code guidelines above. Run Python from
-`Analysis/py/` in the `ocean14` conda environment. Do not run git commands.
-Do not modify existing modules (`qg_ensemble.py`, `strucFunct2_ai.py`,
-`qg_100km.py`, ...); import from them. If a result contradicts a statement in
-this file, or a check fails, stop and report it in the log rather than
-adjusting the check. Record the model you ran as in each log entry.
+rounds of Q&A/Planning (the answers marked `>A.` are decisions), both rounds
+of Q&A/Engine (answers 13–16 are decisions), and the Specifications here.
+Follow the Code guidelines above. Run Python from `Analysis/py/` in the
+`ocean14` conda environment. Do not run git commands. Do not modify existing
+modules (`qg_ensemble.py`, `strucFunct2_ai.py`, `qg_100km.py`, ...); import
+from them. The only exception is the set of edits listed in prompt 0. If a
+result contradicts a statement in this file, or a check fails, stop and
+report it in the log rather than adjusting the check. Record the model you
+ran as in each log entry.
+
+**Machine.** All coding prompts run on the workstation `profx` (12 physical
+cores / 24 threads, 755 GB RAM; shared, so check `uptime` before timing
+anything). Use 12 worker processes: the engine kernel gained nothing from 18
+or 24 (Q&A/Engine, Round 2). The model file is at
+`$OS_DATA/QG/QGModelOutput20years.nc` and the existing region files are in
+`Analysis/Output/`.
+
+**Route (JXP's answer 13: option C).** Build the new engine (prompts 1–2),
+using the existing code, once fixed in prompt 0, as the validation
+reference. Fall back to the existing code with a reduced set of box sizes
+(option B in Q&A/Engine) only if the engine fails validation or does not
+meet the speed test in prompt 1. The fallback is JXP's call: if either
+happens, stop and report; do not switch on your own.
 
 #### Specifications (shared by all coding prompts)
 
@@ -160,19 +176,60 @@ function arguments with these defaults, held in one dict in `qg_howbig.py`):
 
 #### Prompts
 
+0. **Environment and fixes to the existing code.** These are the changes JXP
+approved in Q&A/Engine (answers 14 and 15). Make only these edits to
+existing files.
+    - Environment: in `ocean14` on `profx`, `pip install gsw-xarray
+      ipywidgets`. Look at what pip proposes first; if it would change the
+      installed numpy, xarray or dask, stop and report instead. Add
+      `ipywidgets` to the repository `requirements.txt` and to
+      `install_requires` in `setup.py` (`gsw-xarray` is already in both).
+      Report the installed versions.
+    - Fix 1 (speed), `qg_100km.run_one_region`: after the box and time
+      selection (`Udsn = Udsn.isel(x=..., y=..., time=...)`) and before the
+      batch loop, load `u` and `v` into memory
+      (`Udsn = Udsn[['u', 'v']].load()`), with a comment saying why: with
+      lazy input every per-shift task re-reads the model file.
+    - Fix 2 (crash), `strucFunct2_ai.process_SF_samples`: remove the
+      `.chunk({'dcorr': 3000})` call on the per-day slice, with a comment:
+      xarray cannot group by a chunked array, and the data are small and
+      already in memory.
+    - Verify, and report the numbers:
+        - `python qg_engine_profile.py bug` now runs case (a) without error.
+        - `run_one_region` runs end to end for the 100 km box at
+          x0 = y0 = 300 km, 20 days, `timelast=int(365*5.1)`, `maxcorr=30`,
+          default `rbins`, `reduce_xy=True`. Its `ulls`, `du2`, `du3` must
+          match the first 20 days of
+          `Analysis/Output/SF_region_x300_y300_5years.nc` to round-off
+          (relative difference < 1e-12; `qg_engine_profile.py
+          compare_existing` shows how the comparison is set up). Expected
+          run time: about a minute, against 16 min before the fix.
+        - `qg_100km.py` and `strucFunct2_ai.py` import in `ocean14` without
+          the stand-ins used in `qg_engine_profile.py`. Leave that script's
+          stand-ins in place; they are inactive once the packages exist.
+    - Do not rerun or overwrite any existing `SF_region_*` file.
+Log your work.
+
 1. **Engine and validation.** Write `Analysis/py/qg_box_sf.py`, a numpy
 implementation of the Level-0 product in the Specifications. Suggested
 approach: for each day and each shift, form du_L over the whole periodic
 grid once (`np.roll`), then obtain the sums for every box of every size from
 2D cumulative sums over the rectangle of anchor points whose partner is also
-inside the box; parallelize over days with `multiprocessing` (18 cores, each
-worker opening the model file itself). You may choose another approach if it
-is exact and fast enough. Provide a command-line driver with options for the
+inside the box; parallelize over days with `multiprocessing` (12 processes
+on `profx`, each worker opening the model file itself).
+`qg_engine_profile.kernel_one_day` is a bare, unvalidated timing sketch of
+this approach (11 s per day on one core; 97 min for the full record on 12
+processes, without binning or output): use it as a reference point for
+speed, not as code to trust. You may choose another approach if it is exact
+and fast enough. Provide a command-line driver with options for the
 day range and number of processes, and write results so that an interrupted
 run can be resumed (for example one file per chunk of days, merged at the
 end). Do not start the full run in this prompt. Instead:
     - Run a short test (the 20 days at time indices 5337–5356) and report
       the time per day, from which estimate the full run time and file sizes.
+      Speed test (option C): the fixed existing code would need about 60 h
+      for the same job (Q&A/Engine, Round 2). If the estimated full run of
+      the engine on 12 processes exceeds about 6 hours, stop and report.
     - Validate against a brute-force calculation: for one day and one
       200 km box, compare with a direct double loop over shifts using
       explicit array slicing (no cumulative sums). Agreement should be at
@@ -187,6 +244,18 @@ end). Do not start the full run in this prompt. Instead:
       the maximum relative difference per variable. If they disagree beyond
       round-off, find out why (shift set, box membership, time indexing)
       and report it; do not tune the engine to hide a real difference.
+    - Validate against the fixed existing code at the settings of this
+      analysis (requires prompt 0): run `qg_100km.run_one_region` with
+      `maxcorr=65`, `rbins` = 0, 5, ..., 250 km, `reduce_xy=True`,
+      `timelast=int(365*5.1)`, `ndays=20` for the 100 km box at
+      x0 = y0 = 300 km and the 300 km box at x0 = y0 = 200 km, writing to a
+      temporary directory (about 3 min each). Compare `ulls`, `du2`, `du3`
+      with the engine's shift-weighted `S1`, `S2`, `S3` for the same boxes
+      and days. The 300 km box is not one of the standard tiles, so the
+      engine or its validation function must accept an arbitrary box origin.
+      Here the existing code includes every shift below 250 km, so all
+      populated bins should agree to round-off; report any that do not, and
+      note that the existing code bins separations as (lo, hi].
     - Put the validation in a function in the module (or a small companion
       script) so it can be rerun.
 Log your work, including the timing, the validation numbers, and anything
@@ -194,9 +263,11 @@ that differs from the Specifications.
 
 2. **Full run and truth.** Using `qg_box_sf.py`, run the full record (time
 indices 1825–7199) for all box sizes and the periodic product, writing to
-`$OS_DATA/QG/BoxSF/`. Run it in the background and check on it; if the
-estimate from prompt 1 exceeds about 4 hours, stop and report instead, since
-JXP may prefer to run it on the workstation. When it finishes:
+`$OS_DATA/QG/BoxSF/`, on `profx` with 12 processes. Start it with `nohup`
+(or equivalent) so it survives the end of the session, log its progress to a
+file in `Analysis/Outputs/`, and check on it; if the estimate from prompt 1
+exceeds about 4 hours, stop and report instead of starting it. Report the
+actual run time and peak memory. When it finishes:
     - Check the files: dimensions, no NaN in usable bins, `n_pairs` as
       expected for a few boxes, and that the 20 test days reproduce the
       prompt-1 results.
@@ -940,3 +1011,50 @@ The kernel timing excludes binning, output and validation.
 
 **Next.** Waiting on questions 13–16 before the coding prompts are run or
 revised.
+
+### 2026-11-29 (Planning prompt 6 — revised the coding prompts after answers 13–16)
+
+Model: Claude Fable 5.2. Machine: `profx`.
+
+Decisions from JXP's answers in Q&A/Engine: option C (new engine, existing
+code as fallback); make the two one-line fixes to the existing modules;
+install `gsw_xarray` and `ipywidgets` in `ocean14` on `profx` and record them
+in `requirements.txt`; run the coding prompts on `profx`.
+
+Changes to Prompts/Coding (text only; no module was edited and nothing was
+installed in this prompt, since Opus 5.5 will do that in coding prompt 0):
+
+- Preamble: Q&A/Engine added to the required reading; a "Machine" paragraph
+  (`profx`, 12 processes); a "Route" paragraph stating option C and that a
+  fallback to option B is JXP's decision; the rule against modifying
+  existing modules now has one exception, prompt 0.
+- New prompt 0: install the two packages, add `ipywidgets` to
+  `requirements.txt` and `setup.py`, apply the two fixes, and verify them
+  (the bug test, and `run_one_region` end to end against an existing file).
+  Prompts 1–5 keep their numbers.
+- Prompt 1: 12 processes instead of 18 cores; points to the timing sketch
+  `qg_engine_profile.kernel_one_day`; adds the option C speed test (stop if
+  the full run is estimated above about 6 hours, a tenth of the 60 h for the
+  fixed existing code); adds a validation against the fixed
+  `run_one_region` at `maxcorr` = 65 with bins to 250 km for a 100 km and a
+  300 km box.
+- Prompt 2: runs on `profx` with 12 processes under `nohup`; the remark
+  about moving to the workstation is removed; the 4-hour limit stays.
+- Prompts 3–5 and the Specifications are unchanged.
+
+**Also since prompt 5** (asked in chat): the re-read bug affects run time
+only. A preloaded recomputation of the first 20 days of
+`SF_region_x300_y300_5years.nc` matches the file to round-off (relative
+difference below 5e-16). Added as mode `compare_existing` in
+`qg_engine_profile.py`; log in
+`Analysis/Outputs/qg_engine_profile_compare_existing.log`.
+
+**Flagged.**
+
+- `requirements.txt` already lists `gsw-xarray`; only `ipywidgets` is new.
+  `setup.py` has its own list, which prompt 0 also updates.
+- The 6-hour speed test and the 4-hour limit in prompt 2 are different
+  thresholds: between them the engine passes option C but prompt 2 still
+  pauses for JXP before a long run.
+
+**Next.** JXP runs coding prompts 0–5 with Opus 5.5 on `profx`.
