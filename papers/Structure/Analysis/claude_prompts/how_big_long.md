@@ -80,6 +80,11 @@ that you may have identified.  I did not answer any of the questions
 from the previous prompt.  Discuss with me in the Q&A/Engine section below.
 Log your work.
 
+6. Ok, I have answered the new questions you raised in the `Q&A/Engine` section below.
+Read those and modify the coding prompts to reflect the changes.
+I will then execute them with Opus 5.5 on `profx`.
+Log your work.
+
 ### Coding
 
 Before any prompt below: read this whole file, in particular the plan, both
@@ -376,13 +381,13 @@ prompts 3–5 are unaffected, since they only read the per-day S1, S2, S3.
 **Questions for JXP**
 
 11. Which option: A, B or C (my recommendation)?
->
+> Answered below
 12. May the two small fixes (preload the box in `run_one_region`; make
     `process_SF_samples` work with current xarray) be made to the existing
     modules? The coding prompts currently say not to modify them. They would
     be needed for B, and are useful for A or C because the validation
     compares against that code.
->
+> Answered below
 
 #### Round 2: profiling on `profx` (Claude, 2026-11-29, Planning prompt 5)
 
@@ -510,20 +515,21 @@ few-day job on `profx`.
 
 13. Which option: A (new engine), B (existing code with the fixes, reduced
     set of box sizes), or C (A with B as fallback; my recommendation)?
->
+> Option C
 14. May I make the two fixes in the existing modules (`.load()` in
     `run_one_region`; remove `.chunk(...)` in `process_SF_samples`)? Each is
     one line and neither changes any result.
->
+> Yes, let us make those two small fixes
 15. For `ocean14` on `profx`: install `gsw_xarray` and `ipywidgets`, or
     should I instead remove the unused `gsw_xarray` import and switch
     `tqdm.notebook` to `tqdm.auto` in the modules? (Or run this work in
     `os_313`?)
->
+>  Yes, install on `profx` and add to the `requirements.txt` file
 16. Which machine should the coding prompts assume: `profx` or the laptop?
     The Specifications currently say 18 cores; on `profx` 12 processes is
     the useful maximum.
->
+> Let's use `profx` in case memory is an issue.  Update the coding prompts to 
+reflect these changes.
 
 ### Planning
 
