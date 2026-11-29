@@ -70,7 +70,14 @@ Log your work.
 4. I have read the coding plan in the Prompts/Coding section below.
 Please explain to me why we need a new engine, i.e. why is the existing
 code which analyzes the QG outputs insufficient for our purposes.  
-Disuss with me in the Q&A/Engine section below.
+Discuss with me in the Q&A/Engine section below.
+Log your work.
+
+5. It appears that the `run_one_region` function is too slow on my laptop.
+You are now on my workstation `profx`.  Please profile that function and 
+the planned analysis on this machine.  Also report back on the bug
+that you may have identified.  I did not answer any of the questions
+from the previous prompt.  Discuss with me in the Q&A/Engine section below.
 Log your work.
 
 ### Coding
