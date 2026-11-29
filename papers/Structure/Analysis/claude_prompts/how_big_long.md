@@ -1058,3 +1058,50 @@ difference below 5e-16). Added as mode `compare_existing` in
   pauses for JXP before a long run.
 
 **Next.** JXP runs coding prompts 0–5 with Opus 5.5 on `profx`.
+
+### 2026-11-29 (Coding prompt 0 — environment and the two fixes)
+
+Model: Claude Opus 5.5. Machine: `profx` (load about 5 at the start),
+`ocean14`.
+
+**Environment.** `pip install --dry-run gsw-xarray ipywidgets` proposed only
+`ipywidgets` 8.1.9, `jupyterlab_widgets` 3.0.17 and `widgetsnbextension`
+4.0.16; numpy, xarray and dask were untouched, so I installed. `gsw-xarray`
+was already installed (0.5.0), although prompt 5 found it missing; someone
+must have installed it since. Versions now: numpy 2.5.2, xarray 2025.9.0,
+dask 2026.8.0, ipywidgets 8.1.9, gsw-xarray 0.5.0.
+`ipywidgets` added to `requirements.txt` (with a comment saying why) and to
+`install_requires` in `setup.py`.
+
+**Edits to existing modules** (only these two):
+
+- `qg_100km.run_one_region`: `Udsn = Udsn[['u', 'v']].load()` right after
+  the box/time `isel`, with a comment on the re-read bug.
+- `strucFunct2_ai.process_SF_samples`: `.chunk({'dcorr': 3000})` removed from
+  the per-day slice, with a comment.
+
+**Verification.** New script `Analysis/py/qg_fix_verify.py` (modes
+`imports`, `region`); logs `Analysis/Outputs/qg_fix_verify_{imports,bug,region}.log`.
+
+- Imports: `qg_100km` and `strucFunct2_ai` import with the real packages; no
+  stand-in notes printed by `qg_engine_profile.py` (its stand-ins left in
+  place, inactive). `strucFunct2_ai.tqdm` is `tqdm.notebook` and iterates
+  outside a notebook.
+- `python qg_engine_profile.py bug`: case (a), `process_SF_samples` as
+  called by `run_one_region`, now runs without error. Case (c) still raises,
+  as it should: it re-applies the `.chunk()` call explicitly to show the
+  cause.
+- `run_one_region`, 100 km box at x0 = y0 = 300 km, 20 days,
+  `timelast=int(365*5.1)`, `maxcorr=30`, default `rbins`, `reduce_xy=True`,
+  written to the session scratch directory: ran end to end in **33 s** (vs
+  981 s for the shift stage alone before, then the crash). Against the first
+  20 days of `Output/SF_region_x300_y300_5years.nc`: time axes and
+  `mid_rbins` identical; `ulls`, `du2`, `du3` (500 values each) agree
+  **exactly** (relative difference 0, NaN pattern equal). Pass (< 1e-12).
+- No `SF_region_*` file was rerun or modified.
+
+**Differs from the prompt.** Expected run time was "about a minute"; it was
+33 s. The difference is zero rather than round-off, which is consistent
+with the same code path on the same data.
+
+**Next.** Coding prompt 1 (engine and validation).

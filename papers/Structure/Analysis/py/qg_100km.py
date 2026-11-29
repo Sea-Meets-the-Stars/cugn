@@ -114,6 +114,11 @@ def run_one_region(xlim:tuple, ylim:tuple, outfile:str,
     #embed(header='run_one_region 114')
     Udsn = Udsn.isel(x=iregion_x, y=iregion_y, time=np.arange(0, ndays))
 
+    # Load u and v for the box into memory. With lazy (dask) input, every
+    # per-shift task in calculateSF_2 re-reads the model file (the full
+    # time slab), which made a batch ~30x slower. Results are unchanged.
+    Udsn = Udsn[['u', 'v']].load()
+
     # Defines distance bins (shared across batches)
     if rbins is None:
         dr = 5000 # meters

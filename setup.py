@@ -26,7 +26,7 @@ setup_keywords['install_requires'] = [
     'importlib-metadata', 'timm==0.3.2', 'netcdf4',
     'h5py',
     'pymatreader', 'gsw-xarray', 'dask', 'cmocean',
-    'xhistogram']
+    'xhistogram', 'ipywidgets']
 setup_keywords['zip_safe'] = False
 setup_keywords['use_2to3'] = False
 setup_keywords['packages'] = find_packages()

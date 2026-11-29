@@ -29,6 +29,7 @@ pymatreader
 bokeh
 cmocean
 importlib-metadata
+ipywidgets  # needed by tqdm.notebook in papers/Structure/Analysis/py/strucFunct2_ai.py
 
 # Sibling package (not on PyPI): base profiler data classes, pair analysis, and
 # the along-line distance/offset helper (profiler.utils.offsets.calc_dist_offset).

@@ -435,8 +435,10 @@ def process_SF_samples(fs, rbins, mid_rbins):
 
     # Parallelize over the time dimension using Dask
     for ii in tqdm(range(len(fs.time))):  # You can modify the slicing here if needed
-        # Isolate the data for the current time step and chunk along 'dcorr'
-        data_slice = fs.isel(time=ii).chunk({'dcorr': 3000})  # Adjust chunk size if necessary
+        # Isolate the data for the current time step. No .chunk() here:
+        # xarray (>= 2025.x) cannot group by a chunked array, and the data
+        # are small (one value per shift) and already in memory.
+        data_slice = fs.isel(time=ii)
 
         # Compute the mean for the current time slice (this can be parallelized with Dask)
         mall, dr_mean = dult_mean_orientation(data_slice, rbins, mid_rbins)
