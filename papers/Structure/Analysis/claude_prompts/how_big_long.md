@@ -384,6 +384,147 @@ prompts 3–5 are unaffected, since they only read the per-day S1, S2, S3.
     compares against that code.
 >
 
+#### Round 2: profiling on `profx` (Claude, 2026-11-29, Planning prompt 5)
+
+*Code: `Analysis/py/qg_engine_profile.py` (timings) and
+`Analysis/py/qg_engine_cost.py` (extrapolations). Logs:
+`Analysis/Outputs/qg_engine_profile_*.log`, `qg_engine_cost.log`. Machine:
+`profx`, 12 cores / 24 threads, 755 GB; `ocean14` environment. No existing
+module was changed. Questions 11–12 above are replaced by 13–16 below.*
+
+**Short answer.** `run_one_region` is slow because of a bug, not because of
+the laptop: it re-reads the model file once for every shift. It is as slow
+on `profx`. It also crashes at the orientation-averaging step with the
+current xarray, on both machines. Both have small fixes. With them, the
+existing code can do the planned analysis on `profx` in roughly 60–180 hours
+of single-process time; the kernel of the planned new engine does it in
+about 1.6 hours.
+
+**The two bugs**
+
+1. *The model file is re-read for every shift* (the slowness).
+   `run_one_region` passes lazy (dask-backed) `u` and `v` to `calculateSF_2`,
+   which hands them to one delayed task per shift. Each task then loads its
+   own copy from disk: the whole 1861-day, full-domain slab, whatever the
+   box and however few days are requested. In a test with 112 shifts, the
+   read of `u` ran 112 times, and of `v` 112 times.
+   - Cost: 0.56 s per shift on `profx` (0.57 s in the 112-shift test, 0.56 s
+     in a 1740-shift run), against 0.019 s per shift with the box loaded
+     first. That is 30x.
+   - The cost is per shift and per batch, and does not depend on box size
+     or number of days. With `maxcorr` = 65 (8385 shifts) one batch takes at
+     least 78 min. On the laptop the same test took 30 min (Round 1).
+   - Results are unaffected: lazy and preloaded runs agree exactly
+     (maximum difference 0, 100 km box, 20 days, 112 shifts).
+   - Fix: load `u`, `v` for the box into memory before the batch loop in
+     `run_one_region` (one line, `.load()`).
+   - This was probably present when the existing `SF_region_*` files were
+     made. I cannot confirm it from the old log, but it predicts 1.4 h per
+     box at `maxcorr` = 30 and 3.8 h at `maxcorr` = 50 for a 5-yr run.
+     Does that match your memory of those runs?
+2. *The orientation average crashes* (the bug from Round 1).
+   `process_SF_samples` calls `.chunk({'dcorr': 3000})` on each day's data
+   and then groups by `dr`. xarray 2025.9.0 refuses to group by a chunked
+   array ("This method is not supported when lazily grouping by a chunked
+   array"). Reproduced on `profx` in both `ocean14` and `os_313`, which have
+   the same xarray. So `run_one_region` cannot finish in either environment
+   today; the existing files must have been made with an older xarray.
+   - Fix: delete the `.chunk(...)` call. The data are small (one value per
+     shift) and already in memory. With that change the routine runs, takes
+     0.03–0.05 s per day, and agrees with an independent numpy version to
+     round-off (relative difference below 1e-14 for `ulls`, `du2`, `du3`).
+
+Two smaller problems, specific to `ocean14` on `profx`: `qg_100km.py`
+imports `gsw_xarray` (not installed, and not used by the module), and
+`strucFunct2_ai.py` uses `tqdm.notebook`, which fails without `ipywidgets`.
+Both are present in `os_313`. The profiling script works around them at run
+time.
+
+**Timings of the existing code on `profx`** (separations to 250 km,
+`maxcorr` = 65, 8385 shifts, `reduce_xy=True`)
+
+| test | 100 km | 300 km | 500 km | 1000 km |
+|---|---|---|---|---|
+| as written, 20 days, `maxcorr` = 30 (1740 shifts) | 981 s, then the crash | – | – | – |
+| box preloaded, 20 days, shift stage | 157 s | 161 s | 177 s | 250 s |
+| box preloaded, 200 days, shift stage | 159 s | 219 s | – | – |
+
+- With the box preloaded there is a fixed cost of about 157 s per batch
+  (19 ms per shift, all of it Python/xarray/dask bookkeeping) plus a per-day
+  cost that grows with box area: 0.015 s (100 km), 0.32 s (300 km), about
+  1.0 s (500 km) and about 4.7 s (1000 km). The last two come from a single
+  20-day run each and are less certain.
+- The fixed cost does not use the extra cores. With a small box the default
+  24-thread scheduler was slower than a single thread (18 against 12 ms per
+  shift). This is also why `profx` is about 3x *slower* than the laptop on
+  this stage (157 s against 46 s): the work is serial and overhead-bound.
+
+**Cost of the planned analysis on `profx`** (196 boxes, 5375 days; from
+`qg_engine_cost.py`; extrapolated from the 20- and 200-day tests)
+
+| route | one after another | notes |
+|---|---|---|
+| existing code as written | about 3900 h | and it crashes at the end of each batch |
+| both fixes, 365-day batches (as now) | about 180 h | 0.7 h per 100 km box, 7.7 h for the full domain |
+| both fixes, one batch per box | about 60 h | removes 14 of the 15 fixed costs; needs the whole record in memory, which `profx` has |
+| both fixes, option B sizes only (43 boxes) | 30–55 h | |
+| new engine, kernel only | 1.6 h | measured on 12 processes; see below |
+
+Because the existing shift stage is effectively single-core, several boxes
+could run side by side as separate processes. If 12 did so without slowing
+each other, the 60–180 h would become 5–15 h. I have not tested that.
+
+**The planned new engine on `profx`.** I timed a bare numpy kernel of the
+planned method (for each day and shift: du_L on the periodic grid, its
+square and cube, cumulative sums, and the sums for all 196 boxes), not a
+full engine: no binning, no output files, no validation, no periodic
+product, and no tuning.
+
+- 11 s per day on one core (6424 shifts with |r| < 250 km).
+- Throughput stops improving at 12 processes: the full record takes 97 min
+  with 12, 18 or 24 processes. `profx` had other jobs running (load about 4).
+- So the estimate of 1–2 hours in Round 1 holds on this machine, with the
+  caveat that the real engine adds binning and I/O and may be optimized.
+
+**What this changes in my Round 1 answer**
+
+- The "30 min for 20 days" on the laptop was the re-read bug, as suspected
+  there; it is now traced, not inferred.
+- With the fixes, the existing code is more practical than "of order 100
+  hours" suggested: roughly 5–15 h of wall time on `profx` if boxes run in
+  parallel (untested), or 60–180 h in sequence.
+- The new engine is still faster by a factor of about 40–110 against the
+  sequential runs, and about 3–9 against the untested parallel ones. It
+  also gives the periodic truth, pair counts and all tiles in one pass.
+- Either way the two fixes are worth making, since the validation in coding
+  prompt 1 compares against the existing code, and `run_one_region` is
+  currently unusable.
+
+**Recommendation.** Still option C (new engine, with the fixed existing code
+as the fallback and as the validation reference), and run it on `profx` or
+the laptop: both are adequate. If you would rather not have a second
+implementation, option B with the fixes is now a realistic overnight to
+few-day job on `profx`.
+
+**Questions for JXP**
+
+13. Which option: A (new engine), B (existing code with the fixes, reduced
+    set of box sizes), or C (A with B as fallback; my recommendation)?
+>
+14. May I make the two fixes in the existing modules (`.load()` in
+    `run_one_region`; remove `.chunk(...)` in `process_SF_samples`)? Each is
+    one line and neither changes any result.
+>
+15. For `ocean14` on `profx`: install `gsw_xarray` and `ipywidgets`, or
+    should I instead remove the unused `gsw_xarray` import and switch
+    `tqdm.notebook` to `tqdm.auto` in the modules? (Or run this work in
+    `os_313`?)
+>
+16. Which machine should the coding prompts assume: `profx` or the laptop?
+    The Specifications currently say 18 cores; on `profx` 12 processes is
+    the useful maximum.
+>
+
 ### Planning
 
 *Claude (2026-11-27), Planning prompt 1. Pilot code:
@@ -743,3 +884,53 @@ script, `Analysis/py/qg_engine_timing.py`. No existing code was changed.
 
 **Next.** Waiting on questions 11–12 (which option; whether the existing
 modules may be fixed) before the coding prompts are run or revised.
+
+### 2026-11-29 (Planning prompt 5 — profiled `run_one_region` and the planned analysis on `profx`)
+
+Model: Claude Fable 5.2. Machine: `profx` (12 cores / 24 threads, 755 GB),
+`ocean14`.
+
+Wrote Round 2 in Q&A/Engine. New code: `Analysis/py/qg_engine_profile.py`
+(modes `as_written`, `stages`, `diagnose`, `bug`, `kernel`, `kernel_mp`) and
+`Analysis/py/qg_engine_cost.py`. Logs in `Analysis/Outputs/`
+(`qg_engine_profile_*.log`, `qg_engine_cost.log`). No existing module was
+changed, and nothing was installed.
+
+**Results.**
+
+- Slowness traced: with lazy input, every per-shift task in `calculateSF_2`
+  re-reads `u` and `v` (the full 1861-day slab) from the model file. In a
+  112-shift test the read ran 112 times per variable. Cost 0.56 s per shift
+  against 0.019 s with the box preloaded; results identical (difference 0).
+- `run_one_region` as written, 100 km box, 20 days, `maxcorr` = 30: 981 s in
+  the shift stage, then the `ValueError` in `process_SF_samples`.
+- Crash traced to `.chunk({'dcorr': 3000})` in `process_SF_samples`
+  (grouping by a chunked array, xarray 2025.9.0). Same failure in `ocean14`
+  and `os_313`. Without the chunk call the routine runs (0.03–0.05 s per
+  day) and matches a numpy equivalent to better than 1e-14.
+- Preloaded shift stage, `maxcorr` = 65: 157 s (100 km, 20 d), 159 s
+  (100 km, 200 d), 161 s (300 km, 20 d), 219 s (300 km, 200 d), 177 s
+  (500 km, 20 d), 250 s (1000 km, 20 d). About 157 s fixed per batch, serial.
+- Extrapolated full job (196 boxes, 5375 days), run in sequence: about
+  3900 h as written; about 180 h with the fixes and 365-day batches; about
+  60 h with one batch per box.
+- Bare kernel of the planned engine: 11 s per day on one core; full record
+  in 97 min on 12 processes, with no gain from 18 or 24.
+
+**Learned.**
+
+- The laptop was not the problem; `profx` is about 3x slower than the laptop
+  on the preloaded shift stage because that stage is serial and
+  overhead-bound.
+- In `ocean14` on `profx`, `qg_100km.py` does not import (`gsw_xarray`
+  missing) and `strucFunct2_ai.py` fails on `tqdm.notebook` (`ipywidgets`
+  missing). Worked around inside the profiling script only.
+- The Round 1 timing logs (`qg_engine_timing_*.log`) are on the laptop and
+  not in this checkout.
+
+**Not done.** Running several boxes in parallel with the existing code was
+not tested. The 500 and 1000 km per-day costs rest on one 20-day run each.
+The kernel timing excludes binning, output and validation.
+
+**Next.** Waiting on questions 13–16 before the coding prompts are run or
+revised.
