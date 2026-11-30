@@ -359,6 +359,47 @@ will be written after the results above are reviewed.)
 
 ## Q&A
 
+### Coding
+
+*Claude (2026-11-30). Decisions that came up while running the coding
+prompts. Each says where it arose and what I did meanwhile (the default).
+New items will be added here as they arise. Answer below each with `>A.`.*
+
+17. **Shift set at 250 km** (prompt 1). The engine uses 0 < |r| < 250 km, as
+    the Specifications say; the existing code at `maxcorr` = 65 also includes
+    |r| = 250 km exactly (shifts (64, 0) and (0, 64)), which go in the last
+    bin (247.5 km). Keep |r| < 250 km (default, what the full run used), or
+    include 250 km? Including it means rerunning Level 0 (~2 h) for a bin
+    that does not enter the criteria (r < 150 km).
+
+18. **Chunk files** (prompt 2). `$OS_DATA/QG/BoxSF/chunks/` (2.55 GB) holds
+    the per-chunk output of the full run; the merged Level-0 files are
+    complete and checked, and the merge could be redone from the chunks.
+    Delete them (I would not do so without your OK), or keep them?
+    Default: keep.
+
+19. **The paper's "crossing near 200 km"** (prompt 2). The paper's
+    full-domain file (`SFQG_aver_pos_orien_5yearb_duL.nc`) was computed
+    without wrapping and with `maxcorr` = 50, so beyond 195 km it lacks the
+    shifts with more than 49 grid points along an axis. Its crossing at
+    199 km becomes 206 km with all shifts (5 yr), 211 km over 14.7 yr, and
+    228.5 km in the periodic truth. Should the paper's statement (and the
+    working definition "positive for all r < 200 km") be revised? No action
+    taken; this does not affect the criteria (r < 150 km).
+
+20. **Peak-search range** (prompt 3). The peak is searched over all usable
+    bins (`n_pairs` ≥ 100), i.e. to 192.5 km for L = 150 and 247.5 km for
+    L ≥ 200. For L = 150–200 km the noisy curves often peak far out: the
+    median `r_peak` at T = 1 yr is about 153 km, so criterion 1 will mostly
+    fail there for that reason. Keep the search over all usable bins
+    (default, as specified), or confine it (e.g. to r < 150 km, or to
+    r < r_pos)? Changing it only recomputes the peak columns (seconds).
+
+21. **The `periodic` realizations** (prompt 3). I added the wrapped full
+    domain as a tenth set (109 realizations, label `periodic`) as the
+    time-sampling-only noise floor. Keep it in the table and report it
+    separately in prompt 4 (default), or drop it?
+
 ### Engine
 
 *Claude (2026-11-27), Planning prompt 4. Timing code:
@@ -1427,5 +1468,9 @@ threads); peak memory 2.6 GB. Checks 13 s, sanity 15 s.
   in prompt 4. If you would rather confine the search (e.g. r < 150 km),
   only the peak columns need recomputing (seconds).
 - The `periodic` realizations are extra; say if they should be dropped.
+
+**Questions.** The items above, and the open ones from prompts 1–2, are now
+questions 17–21 in Q&A/Coding (added 2026-11-30 at JXP's request; future
+issues will go there too).
 
 **Next.** Prompt 4 (pass fractions and scaling).
