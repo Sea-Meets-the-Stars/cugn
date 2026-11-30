@@ -372,11 +372,15 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     include 250 km? Including it means rerunning Level 0 (~2 h) for a bin
     that does not enter the criteria (r < 150 km).
 
+>A. Keep |r| < 250 km.
+
 18. **Chunk files** (prompt 2). `$OS_DATA/QG/BoxSF/chunks/` (2.55 GB) holds
     the per-chunk output of the full run; the merged Level-0 files are
     complete and checked, and the merge could be redone from the chunks.
     Delete them (I would not do so without your OK), or keep them?
     Default: keep.
+
+>A. Keep the chunks.
 
 19. **The paper's "crossing near 200 km"** (prompt 2). The paper's
     full-domain file (`SFQG_aver_pos_orien_5yearb_duL.nc`) was computed
@@ -387,6 +391,8 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     working definition "positive for all r < 200 km") be revised? No action
     taken; this does not affect the criteria (r < 150 km).
 
+>A. We can ignore this for now.
+
 20. **Peak-search range** (prompt 3). The peak is searched over all usable
     bins (`n_pairs` ≥ 100), i.e. to 192.5 km for L = 150 and 247.5 km for
     L ≥ 200. For L = 150–200 km the noisy curves often peak far out: the
@@ -395,10 +401,14 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     (default, as specified), or confine it (e.g. to r < 150 km, or to
     r < r_pos)? Changing it only recomputes the peak columns (seconds).
 
+>A. Let's confine to r < 150 km.
+
 21. **The `periodic` realizations** (prompt 3). I added the wrapped full
     domain as a tenth set (109 realizations, label `periodic`) as the
     time-sampling-only noise floor. Keep it in the table and report it
     separately in prompt 4 (default), or drop it?
+
+>A. Let's drop those.
 
 ### Engine
 
