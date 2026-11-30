@@ -1105,3 +1105,217 @@ dask 2026.8.0, ipywidgets 8.1.9, gsw-xarray 0.5.0.
 with the same code path on the same data.
 
 **Next.** Coding prompt 1 (engine and validation).
+
+### 2026-11-29 (Coding prompt 1 — engine and validation)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`; load 2–6 from other
+jobs during the tests.
+
+**Code.**
+
+- `Analysis/py/qg_box_sf.py`: the engine. Per day and per shift
+  (6424 half-plane shifts, 0 < |r| < 250 km), du_L on the wrap-padded grid
+  (partner a view, no `np.roll` copy), one summed-area table each for du_L,
+  du_L^2 and du_L^3, then the anchor-rectangle sums for all 197 boxes
+  (196 tiles + periodic) by fancy indexing. Bin averages (shift- and
+  pair-weighted) via a one-hot bin matrix. Boxes come from `make_boxes()`,
+  which also takes arbitrary `(x0, y0, L)` boxes. Driver:
+  `python qg_box_sf.py run [--t0 --t1 --nproc --chunk --workdir]` writes one
+  `.npz` per chunk of days (written under a temporary name, then renamed;
+  rerunning skips finished chunks; each file stores a hash of the geometry
+  and is refused if it does not match), and `python qg_box_sf.py merge`
+  writes `qg_box_sf_L{L}km.nc` and `qg_box_sf_periodic.nc` with the
+  Specification variables, the coordinates `x0`, `y0`, `time` (index x
+  86400 s) plus `tindex`, and every parameter as attributes. Default chunk
+  directory `$OS_DATA/QG/BoxSF/chunks`. BLAS is pinned to one thread per
+  worker.
+- `Analysis/py/qg_box_sf_validate.py`: modes `brute`, `existing`, `region`,
+  `sizes`; rerunnable. Logs `Analysis/Outputs/qg_box_sf_validate_*.log` and
+  `qg_box_sf_test_5337_5356.log`.
+- 20-day test product (time indices 5337–5356) kept for prompt 2:
+  `$OS_DATA/QG/BoxSF/test_5337_5356/` (merged files and `chunks/`).
+
+**Timing and the speed test.** One core, idle neighbours: 9.1 s per day
+(the timing sketch: 11 s). 20-day test on 12 processes: 26 s wall time.
+With all 12 workers busy a day takes 14.6–16.0 s (the first 12 days);
+the last 8, with fewer workers running, took 10.9–11.1 s, so memory
+bandwidth is shared. Steady state: 5375 × 15.3 s / 12 ≈ **1.9 h** for the
+full record (binning included; output costs nothing measurable). That is
+below the 6 h of the option-C speed test (about 30× faster than the ~60 h of
+the fixed existing code) and below the 4 h limit of prompt 2.
+**Sizes:** merged netCDF 2.54 GB in all (L100 1.29 GB, L150 0.46, L200 0.32,
+L250 0.21, L300 0.12, L400 and L500 0.05 each, the rest about 0.01), and
+2.55 GB of chunk files, which can be deleted after the merge.
+
+**Validation 1: brute force** (day 5337; direct loop over shifts it
+enumerates itself, explicit slicing; `np.roll` for the periodic case).
+Max |diff| / max |ref| for each variable:
+
+| box | S1 | S2 | S3 | S1_pw | S2_pw | S3_pw | n_pairs, n_shifts |
+|---|---|---|---|---|---|---|---|
+| 200 km at (200, 200) (required) | 1.5e-14 | 3.6e-14 | 7.1e-14 | 6.4e-16 | 3.3e-15 | 3.1e-15 | identical |
+| 1000 km, no wrap (extra) | 1.3e-14 | 8.9e-16 | 5.9e-16 | 1.5e-14 | 1.3e-15 | 6.9e-16 | identical |
+| periodic (extra) | **2.7** | 9.0e-16 | 5.0e-16 | **2.7** | 9.0e-16 | 5.0e-16 | identical |
+
+The required check passes for all variables (< 1e-10). The periodic S1 is
+marked FAIL by this measure, and I have left it marked that way. In the
+periodic domain <du_L> = 0 exactly, and both codes return round-off: the
+engine's periodic S1 is at most 1.1e-19 m/s, against an rms du_L of at
+least 7e-3 m/s, so the measure compares one noise with another. I added a second measure
+to the output, max |diff| / max S2^(n/2): 1.8e-18 for the periodic S1 and at
+most 3.6e-14 for every variable and box. The pass rule was not changed. The
+element-wise relative differences are large only where a moment crosses or
+sits at zero (up to 23 for the 1000 km S1).
+
+**Validation 2: existing region files** (the 20 test days; file time index
+0 = 5337, checked). Comparable bins, where every engine shift in the bin is
+within maxcorr − 1 grid points per axis: **2.5–112.5 km** (23 bins) for the
+100 km files (`maxcorr` = 30; the file goes to 122.5 km), and **all 31 bins,
+2.5–152.5 km**, for the 200 km files (`maxcorr` = 50 reaches 195 km, beyond
+the file's last bin). Worst over the nine boxes of each set, max |diff| /
+max |ref|:
+
+| | ulls vs S1 | du2 vs S2 | du3 vs S3 |
+|---|---|---|---|
+| 100 km (4140 values) | 5.0e-14 | 4.5e-14 | 3.2e-14 |
+| 200 km (5580 values) | 6.5e-15 | 5.6e-15 | 3.6e-15 |
+
+NaN patterns identical. The two 100 km bins left out (117.5, 122.5 km) also
+agree (≤ 2.1e-13), because no shift beyond 29 grid points fits inside a
+100 km box anyway.
+
+**Validation 3: fixed `run_one_region` at this analysis's settings**
+(`maxcorr` = 65, bins 0–250 km, 20 days; 161 s for each box, written to the
+session scratch directory):
+
+- 100 km box at (300, 300): all 27 populated bins agree; worst 5.2e-13
+  (du2), NaN patterns identical.
+- 300 km box at (200, 200) (not a standard tile; passed as an extra box):
+  49 of 50 bins agree at round-off; **bin 247.5 km differs** (relative 2e-3
+  to 7e-3 of the maximum). Cause, verified: the existing code bins
+  separations as (lo, hi], so its last bin (245, 250] contains the two
+  shifts at exactly |r| = 250 km, (64, 0) and (0, 64). The Specifications
+  say 0 < |r| < 250 km, so the engine leaves them out. Rerunning the engine
+  with those two shifts added (6426 shifts) makes every bin agree (worst
+  1.6e-15). The 100 km box has no pairs at that separation, so it is
+  unaffected.
+
+**Differs from, or adds to, the Specifications.**
+
+- The bins are right-closed, (lo, hi], to match the existing code. The
+  Specifications did not say. It matters only at exactly 125 km (shifts
+  (32, 0) and (0, 32), which go in the 122.5 km bin) and at 250 km
+  (excluded).
+- The last bin (247.5 km) therefore has two shifts fewer than the existing
+  code at `maxcorr` = 65. **For JXP:** keep |r| < 250 km as specified (my
+  default), or include |r| = 250 km to match the existing code? It is a
+  one-argument change (`shift_list(inclusive=True)`), but the full run would
+  then need to use it, and the edge bin is of no consequence for the
+  criteria (r < 150 km).
+- Extra coordinate `tindex` (the model time index) alongside `time`.
+- The periodic S1 and S1_pw are zero to round-off (~1e-19 m/s) by
+  construction, so `duL3_c` and S3 are identical for the truth. This is
+  correct, not a bug.
+
+**Next.** Prompt 2 (full run). The estimate of 1.9 h is under its 4 h limit.
+
+### 2026-11-29 (Coding prompt 2 — full run, checks, truth)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`, 12 processes; load
+10–14 during the run (12 workers plus other jobs).
+
+**Shift set.** My question in the prompt-1 log (|r| < 250 or ≤ 250 km) had
+no answer, so the run uses the Specifications as written: 0 < |r| < 250 km,
+6424 shifts.
+
+**Run.** `nohup /usr/bin/time -v python qg_box_sf.py run --t0 1825 --t1 7199
+--nproc 12 --chunk 25`, then `python qg_box_sf.py merge`. Log:
+`Analysis/Outputs/qg_box_sf_fullrun.log`; memory sampled every 60 s in
+`qg_box_sf_fullrun_mem.log`.
+
+- Run time **1 h 50 min** (6596 s; 215 chunks; exit 0); prompt 1 estimated
+  1.9 h. Per-day compute 12.7–15.4 s per chunk (median 14.6 s).
+- Peak memory: 0.26 GB per worker, **2.7 GB** for the 12 workers together;
+  the merge took 7 s with a peak of 5.2 GB.
+- Output in `$OS_DATA/QG/BoxSF/`: `qg_box_sf_L{100,...,1000}km.nc` and
+  `qg_box_sf_periodic.nc`, 2.54 GB in all (L100 1.29 GB). The 2.55 GB of
+  chunk files in `$OS_DATA/QG/BoxSF/chunks/` are no longer needed (the
+  merge can be redone from them); I have not deleted them.
+
+**File checks** (`python qg_box_sf_check.py files`; log
+`qg_box_sf_check_files.log`). All ten files pass:
+
+- dimensions (box, 5375, 50) with the expected number of boxes; time axis =
+  index × 86400 s for indices 1825–7199;
+- no NaN in any usable bin (`n_pairs` ≥ 100), and no finite value in any
+  empty bin;
+- `n_pairs` equals the closed form Σ (n_x − i)(n_y − |j|), from a separate
+  enumeration of the shifts, for the first and last box of each size and
+  for the periodic domain;
+- the 20 test days are **bit-identical** to the prompt-1 test files (all
+  variables, maximum difference 0).
+- Usable bins reach 127.5 km for L = 100, 192.5 km for L = 150, and every bin
+  to 247.5 km for L ≥ 200.
+
+**Against the paper's full-domain file** (time indices 5373–7197, both sides
+averaged and then centred; `python qg_box_sf_check.py paper`, log
+`qg_box_sf_check_paper.log`).
+
+- *What the paper file is.* With the engine's shift set limited to
+  i, |j| ≤ 49 (i.e. `maxcorr` = 50), the engine's non-wrapped 1000 km box
+  reproduces the paper file in every bin to 250 km (day 5373; ≤ 9e-15).
+  So the paper's full-domain curve is **non-wrapped, with `maxcorr` = 50**:
+  for r ≤ 195 km it has every shift, and **beyond 195 km it lacks the
+  shifts with more than 49 grid points along an axis**. Its last populated
+  bin is 272.5 km (49√2 grid points).
+- *Engine non-wrapped 1000 km box against the paper.* `duL3_c` agrees to
+  6e-16 of the peak for r < 195 km. Beyond that it differs by up to 0.11 of
+  the peak (at 247.5 km) because of the missing shifts. Peak: 94.0 km
+  (parabola; bin 92.5), 2.667e-5 (m/s)^3 on both sides.
+- *Engine periodic product against the paper* (as asked). `duL3_c` differs by
+  up to 1.4% of the peak for r < 150 km (largest at the peak: 2.628e-5
+  periodic against 2.665e-5 in the 92.5 km bin), and by up to 8.7% beyond 195 km.
+  Sample bins: 12.5 km −1e-6, 42.5 km −7e-4, 92.5 km −1.4e-2,
+  152.5 km +7.9e-3, 202.5 km +5.1e-2, 247.5 km −8.7e-2 (fractions of the
+  peak). Wrapping adds the pairs that cross the domain edge; the
+  1–2% change at the peak is that effect.
+- Zero crossings over the 5 years: paper 199.1 km (and 225.4 km), engine
+  non-wrapped with all shifts 206.0 km, engine periodic 222.0 km. **The
+  paper's "crossing near 200 km" is partly an artefact of its missing
+  shifts beyond 195 km**, as well as of the absent wrapping.
+
+**Truth** (`qg_howbig.truth_curve()`, new module `Analysis/py/qg_howbig.py`,
+which also holds the `TOLERANCES` dict, `find_peak` and `zero_crossings`;
+log `qg_howbig_truth.log`). Periodic full domain, whole record (1825–7199,
+5375 d = 14.7 yr), moments averaged and then centred:
+
+| | r_peak | A_peak (m/s)^3 | first + → − crossing |
+|---|---|---|---|
+| **truth, periodic, 14.7 yr** | **93.1 km** (bin 92.5) | **2.563e-5** (bin 2.563e-5) | **228.5 km** (and back at 246.7) |
+| periodic, 5 yr (5373–7197) | 94.2 km (bin 92.5) | 2.631e-5 | 222.0 km |
+| non-wrapped 1000 km, 14.7 yr | 93.3 km | 2.606e-5 | 211.2 km |
+| non-wrapped 1000 km, 5 yr | 94.0 km | 2.667e-5 | 206.0 km |
+| paper file (5 yr, `maxcorr` 50) | 94.0 km (bin 92.5) | 2.667e-5 | 199.1 km |
+
+- Against the 5-yr values in this file (92.5 km bin, 2.67e-5, ~200 km): the
+  peak is in the same bin; A_truth is 4% lower (−2.6% from the longer
+  record, −1.4% from wrapping); the crossing is ~30 km further out. That
+  does not touch the criteria (criterion 3 stops at 150 km), but the
+  working definition "positive for all r < 200 km" holds for the truth with
+  a 28 km margin rather than marginally.
+- S1 in the periodic domain is round-off (≤ 4e-21 m/s), so duL3_c = S3.
+- **Shift- and pair-weighted truths are identical** (difference exactly 0):
+  in the periodic domain every shift has 256² pairs, so the two weightings
+  coincide. For information, in the non-wrapped 1000 km box they differ by
+  at most 2.4e-3 of the peak (7e-4 for r < 150 km); peaks 93.29 vs 93.31 km.
+
+**Flagged for JXP.**
+
+- A_truth = 2.563e-5 (m/s)^3 is the reference for criterion 2, as the
+  Specifications define it. The working definition's ~2.6e-5 is 1.4% higher;
+  with tol_A = 0.25 this makes no practical difference.
+- If the paper quotes the crossing "near 200 km" from the 5-yr file, it
+  should know that file stops including shifts at 195 km per axis. The full
+  non-wrapped value is 206 km (5 yr) or 211 km (14.7 yr).
+
+**Next.** Prompt 3 (per-realization measurements).
