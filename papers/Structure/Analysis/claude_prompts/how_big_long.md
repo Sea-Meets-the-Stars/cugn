@@ -1319,3 +1319,113 @@ log `qg_howbig_truth.log`). Periodic full domain, whole record (1825–7199,
   non-wrapped value is 206 km (5 yr) or 211 km (14.7 yr).
 
 **Next.** Prompt 3 (per-realization measurements).
+
+### 2026-11-30 (Coding prompt 3 — per-realization measurements, Level 1)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`; load 2–4 from other
+jobs.
+
+**Code** (all in `Analysis/py/qg_howbig.py`; no existing module changed):
+`peak_vec` (vectorized `find_peak`), `bootstrap_weights` (block bootstrap as
+day-count matrices, so resampled means are one matmul), `load_level0`,
+`realize_LT`, `real_file`, `build_realizations`, `check_level1`,
+`sanity_level1`. Modes: `python qg_howbig.py realize | checks | sanity`.
+It imports `centered_s3`, `window_moments`, `fit_eflux`, `make_windows` and
+`block_bootstrap_eps` from `qg_ensemble`.
+
+**Design as built.**
+- L = 100 … 1000 km (all tiles) and T = 100, 182, 365, 730, 1095, 1825 d;
+  windows from `make_windows` (non-overlapping, counted back from day 7199,
+  leading remainder dropped). One realization per (box, window). I also
+  built the `periodic` domain as a tenth set (label `periodic`, L = 1000,
+  `periodic` = True): it is the time-only noise floor. Filter it out in
+  prompt 4 if not wanted. Total 21 473 realizations (21 364 from tiles).
+- Shift-weighted moments; `duL3_c` from window means; bootstrap block 10 d,
+  300 resamples, seed `default_rng([2026, L, T])` (L = 0 for periodic),
+  drawn box by box within each window. The draws are those of
+  `block_bootstrap_eps`.
+- Peak search: usable bins (`n_pairs` ≥ 100 per day) with r > 5 km, out to
+  the last usable bin (247.5 km for L ≥ 200). This and the bin ranges below
+  are the only places a "tolerance" enters (they are recorded in the file
+  attributes); no pass/fail flag is stored.
+
+**Outputs.**
+- Curves: `$OS_DATA/QG/BoxSF/realizations/qg_howbig_real_{L{L}km|periodic}_T{T}d.nc`,
+  60 files, 40 MB; dims (real, mid_rbins): `S1`, `S2`, `S3` (S3 is the raw,
+  uncorrected duL3), `duL3_c`, `sigma_boot` (of duL3_c), `sigma_boot_raw`
+  (of S3), `n_pairs`; per realization `box`, `x0`, `y0`, `iwin`, `t0`, `t1`.
+- Table: `Analysis/Outputs/qg_howbig_realizations.{parquet,csv}`, 21 473 rows,
+  32 columns: `label, L, periodic, box, x0, y0, T, iwin, t0, t1, ndays`;
+  peaks `r_peak_fit, A_peak_fit` (parabola), `r_peak_bin, A_peak_bin`
+  (argmax), `interior`, bootstrap std errors `r_peak_fit_err,
+  A_peak_fit_err, r_peak_bin_err, A_peak_bin_err`, `f_boot_interior`
+  (fraction of resamples with an interior peak); over finite bins with
+  5 < r < 150 km: `n_crit_bins, n_neg` (duL3_c < 0), `n_neg_1sig`
+  (duL3_c + σ_boot < 0), `min_snr` (min duL3_c/σ_boot), `n_sigpos`
+  (duL3_c − σ_boot > 0), `min_npairs`; `r_neg` (smallest r > 5 km with
+  duL3_c < 0; NaN if none, 6051 rows), `r_usable_max`; `eps, eps_err`
+  (from duL3_c, 15–70 km, bootstrap error), `eps_raw` (from S3).
+  Criterion 3 for any `nsig` follows from `min_snr > −nsig` and
+  `min_npairs`; for another `r_pos`, recompute from the curves.
+
+**Run time.** 69 s wall for everything (1198 s CPU: the matmuls used ~17 BLAS
+threads); peak memory 2.6 GB. Checks 13 s, sanity 15 s.
+
+**Internal checks** (`python qg_howbig.py checks`; log
+`qg_howbig_level1_checks.log`), for (200 km, 365 d), (100 km, 100 d) and
+(periodic, 1825 d):
+- window means and `duL3_c` equal `qg_ensemble.window_moments`: difference 0;
+- `eps_err` equals `qg_ensemble.block_bootstrap_eps` with the same generator
+  state: ≤ 6e-15 relative;
+- `sigma_boot` equals a loop over explicit resampled day lists: ≤ 3e-14;
+- recomputing gives the saved files exactly (difference 0);
+- `peak_vec` equals `find_peak` on all 5652 curves except 3 values of
+  `A_fit` (100 km, 100 d), which differ by 1.4–6.6e-12. A parabola fitted on
+  r centred on the peak bin agrees with `peak_vec` to ≤ 2.4e-15, so the
+  difference is round-off in `find_peak`'s uncentred `np.polyfit` (r² ~ 1e4),
+  not an error in either. I left `find_peak` and the 1e-12 check as they are.
+
+**Sanity checks** (`python qg_howbig.py sanity`; log
+`qg_howbig_level1_sanity.log`).
+- *ε < 0, L = 100 km, T = 100 d:* 21.5% of all 5300 realizations (100 tiles,
+  14.7 yr); 21.0% for the central nine tiles (N = 477, 14.7 yr);
+  `qg_ensemble.py` found 17.9% (N = 162, 5 yr). Recomputing ε from Level 0
+  for exactly those 162 windows gives 17.9% again, and the ε values agree
+  with `qg_ensemble_100d.csv` to 6.5e-16. So the engine reproduces the old
+  ensemble exactly, and the higher fraction comes from the longer record and
+  window placement. 18% vs 21% is within the binomial scatter of N = 162
+  (±3%).
+- *Ensemble-mean `duL3_c` vs the truth* (5 < r < 150 km; units of A_truth):
+  - periodic: within 0.6% for every T (as expected: S1 = 0, so the
+    mean over windows is nearly the record mean);
+  - L ≥ 250 km: within 1–4%; at 92.5 km the tile means sit 1–3% above the
+    truth, which matches the +1.7% non-wrapped vs periodic offset found in
+    prompt 2 (edge effect, no wrap);
+  - L = 300 km: 2.5–3% *below* the truth at 92.5 km (dev/se up to 2.1). The
+    nine 300 km tiles cover only x, y < 900 km, so spatial inhomogeneity is a
+    plausible cause; I have not tested it;
+  - L = 150, 200 km: within 7–12%, largest at 128–148 km;
+  - L = 100 km: up to 50% at 132–138 km (bins with < 100 pairs/day), and
+    the mean curve's peak moves from 94 to 118 km as T grows. Window-mean
+    centring is nonlinear in S1, which is large in small boxes, so the
+    ensemble mean depends on T. L = 100 km cannot pass criterion 3 anyway:
+    `min_npairs` = 0 below 150 km.
+  - dev/se is mostly 0.5–2.4; se assumes independent realizations, while
+    neighbouring tiles and windows are correlated, so that is an
+    underestimate of the noise and these deviations are not significant
+    beyond the systematic ones named above.
+- *Overview at T = 365 d* (medians): interior peak fraction 0.72 (100 km),
+  0.78 (150), 0.80 (200), 0.92 (250), 0.95 (300), 1.0 (≥ 400). Median
+  `r_peak_fit` 102, 154, 153, 99, 95, 92.5, 92.4, 92.7, 92.9 km; median
+  `A_peak_fit`/A_truth 1.99, 2.10, 1.81, 1.17, 1.06, 1.02, 1.05, 0.99, 1.01.
+
+**Flagged for JXP.**
+- For L = 150–200 km the peak search, which runs to the last usable bin
+  (192.5 / 247.5 km), often lands at large r where the curve is noisiest:
+  median r_peak ≈ 153 km at T = 1 yr. That is what the Specifications say
+  ("searched over usable bins only"), and it will make criterion 1 fail there
+  in prompt 4. If you would rather confine the search (e.g. r < 150 km),
+  only the peak columns need recomputing (seconds).
+- The `periodic` realizations are extra; say if they should be dropped.
+
+**Next.** Prompt 4 (pass fractions and scaling).
