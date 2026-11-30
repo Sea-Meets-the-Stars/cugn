@@ -359,6 +359,185 @@ will be written after the results above are reviewed.)
 
 ## Q&A
 
+### Results
+
+*Claude (2026-11-30), coding prompt 4. Code: `qg_howbig.py` (`evaluate`,
+`pass_table`, `level2`); log `Analysis/Outputs/qg_howbig_level2.log`; tables
+`Analysis/Outputs/qg_howbig_{pass,pass_variants,sigma,peakstats,scaling,mindesign,sensitivity}.csv`.
+These are fully sampled boxes (every grid point), with 21 364 realizations:
+one per tile and non-overlapping window over 14.7 yr. Tolerances are the
+defaults (`tol_r` 15 km, `tol_A` 0.25, `nsig` 1, `r_pos` 150 km,
+`min_pairs` 100). The peak is searched for r < 150 km (answer 20).
+A_truth = 2.563e-5 (m/s)^3. Questions arising are 22–25 in Q&A/Coding.*
+
+**Main table: joint pass fraction** [Wilson 68% interval] (number of
+realizations)
+
+| L (km) | 100 d | 182 d | 1 yr | 2 yr | 3 yr | 5 yr |
+|---:|:--|:--|:--|:--|:--|:--|
+| 100 | 0.00 (5300) | 0.00 (2900) | 0.00 (1400) | 0.00 (700) | 0.00 (400) | 0.00 (200) |
+| 150 | 0.02 [0.02–0.02] (1908) | 0.04 [0.03–0.04] (1044) | 0.06 [0.05–0.07] (504) | 0.09 [0.07–0.11] (252) | 0.12 [0.09–0.15] (144) | 0.25 [0.20–0.30] (72) |
+| 200 | 0.04 [0.04–0.05] (1325) | 0.07 [0.06–0.08] (725) | 0.13 [0.11–0.14] (350) | 0.23 [0.20–0.27] (175) | 0.31 [0.27–0.36] (100) | 0.48 [0.41–0.55] (50) |
+| 250 | 0.09 [0.08–0.10] (848) | 0.14 [0.12–0.16] (464) | 0.22 [0.19–0.25] (224) | 0.39 [0.35–0.44] (112) | 0.53 [0.47–0.59] (64) | 0.56 [0.47–0.65] (32) |
+| 300 | 0.13 [0.12–0.15] (477) | 0.23 [0.21–0.26] (261) | 0.39 [0.35–0.43] (126) | 0.65 [0.59–0.71] (63) | 0.75 [0.67–0.81] (36) | 0.83 [0.73–0.90] (18) |
+| 400 | 0.34 [0.31–0.38] (212) | 0.48 [0.44–0.53] (116) | 0.62 [0.56–0.69] (56) | 0.79 [0.70–0.85] (28) | 0.94 [0.85–0.98] (16) | 1.00 [0.89–1.00] (8) |
+| 500 | 0.48 [0.44–0.51] (212) | 0.68 [0.64–0.72] (116) | 0.80 [0.75–0.85] (56) | 0.96 [0.91–0.99] (28) | 1.00 [0.94–1.00] (16) | 1.00 [0.89–1.00] (8) |
+| 700 | 0.83 [0.77–0.88] (53) | 0.93 [0.87–0.97] (29) | 1.00 [0.93–1.00] (14) | 1.00 [0.88–1.00] (7) | 1.00 [0.80–1.00] (4) | 1.00 [0.67–1.00] (2) |
+| 1000 | 0.96 [0.93–0.98] (53) | 1.00 [0.97–1.00] (29) | 1.00 [0.93–1.00] (14) | 1.00 [0.88–1.00] (7) | 1.00 [0.80–1.00] (4) | 1.00 [0.67–1.00] (2) |
+
+The Wilson intervals treat realizations as independent. They are not:
+adjacent tiles share eddies, and the windows of one box share its history.
+So the intervals are lower limits on the uncertainty.
+
+**How big and how long** (the first grid value at which the joint pass
+fraction reaches P; in brackets, the cell value and N)
+
+| L | P = 0.68 | P = 0.90 (`P_min`) | P = 0.95 |
+|---:|---|---|---|
+| ≤ 250 km | not within 5 yr | not within 5 yr | not within 5 yr |
+| 300 km | 3 yr (0.75, N = 36) | not within 5 yr (0.83 [0.73–0.90] at 5 yr) | not within 5 yr |
+| 400 km | 2 yr (0.79, N = 28) | 3 yr (0.94 [0.85–0.98], N = 16) | 5 yr (1.00 [0.89–1.00], N = 8) |
+| 500 km | 182 d (0.68, N = 116) | 2 yr (0.96 [0.91–0.99], N = 28) | 2 yr (same cell) |
+| 700 km | 100 d (0.83, N = 53) | 182 d (0.93 [0.87–0.97], N = 29) | 1 yr (1.00 [0.93–1.00], N = 14) |
+| 1000 km | 100 d | 100 d (0.96 [0.93–0.98], N = 53) | 100 d (same cell) |
+
+- **Answer:** with the full velocity field sampled, a reliable (P ≥ 0.90)
+  measurement needs a box of about 500 km observed for about 2 years, or
+  700 km for about 6 months. The whole 1000 km domain needs only 100 days.
+  A 400 km box needs about 3 years, a result that rests on 16
+  realizations. A 300 km box does not reach 0.90 within the 5-yr windows
+  available. The logistic fit below extrapolates to about 10 yr.
+- **No box of 250 km or smaller is reliable in 5 years.** The best is
+  0.56 [0.47–0.65] for 250 km. A **100 km box can never pass**: its bins at
+  142.5 and 147.5 km have no pairs, so criterion 3 fails by geometry.
+  Even judged to 100 km only (variant `r_pos_100`), its joint fraction is
+  ≤ 0.09. The survey of the paper's Figure 8 (100 km, 100 d) is far from
+  reliable.
+- **Area is worth much more than time.** The scatter of `duL3_c` at 92.5 km
+  goes as L^−1.58 T^−0.50 (below), so the same reliability needs
+  T ∝ L^−3.2. Going from 500 km to 700 km saves a factor of about 3 in
+  time; the table shows 2 yr → 6 months, i.e. 4, within its grid steps.
+- **How well determined.** In the P = 0.90 column:
+  - 500 km × 2 yr is the best constrained: N = 28, and the Wilson lower
+    bound 0.91 also clears 0.90.
+  - 700 km × 182 d has N = 29, but its lower bound (0.87) does not clear
+    0.90.
+  - 400 km × 3 yr rests on N = 16, with lower bound 0.85.
+  - 1000 km × 100 d rests on one box over 53 windows.
+  - Because the grid is coarse in T (factors of 2) and the intervals are
+    understated, read each threshold as "within a factor of ~2 in T". The
+    logistic fit below gives a smoother interpolation.
+
+**Which criterion limits** (`limiting` table in the log)
+
+- *L = 100 km:* criterion 3, always (geometry, above).
+- *150–500 km, below P ≈ 0.9:* criterion 2 (amplitude) has the lowest pass
+  fraction in almost every cell, with criterion 1 (peak location) close
+  behind. Typically 10–27% of realizations fail *only* c2, 5–17% only c1,
+  and ≤ 5% only c3. The cause is a high bias in A_peak: the maximum of a
+  noisy curve sits above the true curve (median A_peak/A_truth 1.56 at
+  150 km × 100 d, 1.40 at 200 km × 100 d, 1.09 at 300 km × 100 d, and
+  ≤ 1.06 for L ≥ 400 km).
+- *Criterion 3 is rarely the limit* above 100 km: c3 ≥ 0.9 for L ≥ 400 km
+  at every T, and 0.62–0.94 for L = 150–250 km.
+
+**Peak location and amplitude** (`qg_howbig_peakstats.csv`; truth
+r_peak = 93.1 km)
+
+- *r_peak:* the median lies within 1–8 km of the truth for L ≥ 150 km.
+  The scatter (std) falls from 38 km (150 km × 100 d) to 19 km
+  (300 km × 1 yr), 6 km (500 km × 1 yr) and 2 km (1000 km × 1 yr).
+- *A_peak/A_truth:* the median goes from 1.56 (150 km × 100 d) to 1.04
+  (300 km × 1 yr) and 1.00–1.05 for L ≥ 400 km. The std goes from 2.5 to
+  0.33 to 0.16 to 0.06 over the same cells.
+- *Estimators:* the parabola and the bin argmax have the same scatter to
+  within a few %. The joint pass fraction differs by ≤ 0.06 between them
+  (variant `peak_bin`).
+- *Bootstrap errors on the peak* (median `r_peak_fit_err`,
+  `A_peak_fit_err`) are smaller than the ensemble std by a factor of
+  1.4–2.8.
+
+**σ_boot against σ_ens** (`qg_howbig_sigma.csv`)
+
+- σ_boot/σ_ens over bins 5–150 km has a median of 0.42–0.71 for cells
+  with N ≥ 28 (0.43–0.70 at 92.5 km). The in-window block bootstrap
+  underestimates the true survey-to-survey scatter by 1.4–2.4×,
+  consistent with the 1.8–4× found earlier for ε (Q&A/Planning, Round 2).
+- With σ_ens in place of σ_boot in criterion 3, c3 passes more often
+  (e.g. 0.62 → 0.84 at 150 km × 100 d). The joint fraction changes by
+  ≤ 0.03 (variant `sigma_ens`), because c1 and c2 are the limits.
+- *Criterion 3 easy to pass when σ is large:* with the larger σ_ens, c3
+  rises. In the smallest boxes c3 passes 62–86% of the time while the
+  joint fraction is 2–25%, so criterion 3 alone would grossly overstate
+  reliability. The joint test supplies the protection, as intended
+  (answer to Round 2, item 2).
+
+**Scaling with N_eff** (`qg_howbig_scaling.csv`; scatter s = σ_ens of
+`duL3_c` at 92.5 km / A_truth; 44 cells with L ≥ 150 km and N ≥ 5; weights
+2(N − 1))
+
+- *Free fit:* s ∝ (L/L_d)^α T^β with α = −1.58 ± 0.02 and β = −0.50 ± 0.01
+  (χ²_r = 0.8, rms residual 0.04 dex, i.e. 10%). The scatter of A_peak gives
+  α = −1.76 ± 0.02, β = −0.54 ± 0.01. **One relation describes all (L, T)
+  to about 10%,** but not the area form: time behaves as independent
+  samples (β = −1/2), while area is worth more than L².
+- *Area form* N_eff = (L/L_d)² T/τ with fixed exponents: τ is not separable
+  from the normalization when both exponents are fixed, so I took τ from
+  the data. τ is the integral time scale of the daily `duL3` at 92.5 km:
+  25–46 d by box size, median **τ = 31 d** for L ≥ 150 km. Then
+  s = 4.5/√N_eff fits poorly: χ²_r = 24, rms residual a factor 1.56. It
+  underpredicts the scatter at small L and overpredicts it at large L.
+- *Edge variant:* replacing L by L − 92.5 km (the side of the region in
+  which both ends of a 92.5 km pair fit) gives α = −0.94 ± 0.02, consistent
+  with area scaling, but a worse fit than the free form (χ²_r = 3.8, rms
+  0.09 dex). The steep L dependence is therefore largely the pair geometry
+  at r ~ L_d, not a failure of the √N idea. I have not modelled it further.
+- *Interpolation:* a binomial logistic fit of the joint pass fraction
+  against log N_eff′ with N_eff′ = (L/L_d)^3.16 T/τ describes all 48 cells
+  (L ≥ 150 km) with |z| ≤ 2. The area-form version is worse (−ln L 3150 vs
+  3276). Its implied T for P = 0.90: 1000 km 87 d, 700 km 270 d, 500 km
+  770 d, 400 km 1570 d, 300 km 3900 d (extrapolated beyond the 5-yr
+  windows). That is consistent with the direct table to within one grid
+  step. The bootstrap ranges (about ±8%) assume independent realizations
+  and are much too small; I would not quote them.
+
+**Sensitivity of the joint pass fraction** (`qg_howbig_sensitivity.csv`;
+one tolerance changed at a time from the default)
+
+| (L, T) | default | tol_r 10 / 20 km | tol_A 0.15 / 0.35 | nsig 2 |
+|---|---|---|---|---|
+| 200 km, 5 yr (N = 50) | 0.48 | 0.38 / 0.56 | 0.36 / 0.52 | 0.48 |
+| 250 km, 2 yr (N = 112) | 0.39 | 0.31 / 0.46 | 0.21 / 0.47 | 0.41 |
+| 300 km, 1 yr (N = 126) | 0.39 | 0.33 / 0.49 | 0.25 / 0.48 | 0.41 |
+| 300 km, 3 yr (N = 36) | 0.75 | 0.67 / 0.86 | 0.58 / 0.81 | 0.75 |
+| 400 km, 182 d (N = 116) | 0.48 | 0.43 / 0.56 | 0.31 / 0.55 | 0.49 |
+| 500 km, 100 d (N = 212) | 0.48 | 0.44 / 0.53 | 0.36 / 0.57 | 0.48 |
+| 500 km, 1 yr (N = 56) | 0.80 | 0.79 / 0.82 | 0.57 / 0.95 | 0.82 |
+
+`tol_A` matters most, `tol_r` next. `nsig` (1 → 2, the others at default)
+changes nothing by more than 0.02, because criterion 3 is seldom the
+binding one.
+
+**Caveats**
+
+- *Few realizations at large L and long T:* N = 2–16 for 700 and 1000 km
+  at T ≥ 1 yr and for 400–500 km at T ≥ 3 yr. A fraction of 1.00 from
+  N = 8 has a 68% lower bound of 0.89. The 700 and 1000 km sets are one box
+  each, so their scatter is temporal only. See question 25.
+- *Correlated realizations:* the Wilson intervals, the fit errors and the
+  logistic bootstrap all treat realizations as independent and are
+  understated.
+- *Criterion 3 is easy to pass when σ is large* (above). It is informative
+  only jointly with c1 and c2.
+- *Systematic offsets of a few %:* tile means sit 1–3% above the periodic
+  truth (no wrap), and the 300 km tiles 2.5% below (prompt 3). This moves
+  c2 slightly.
+- *Peak search below 150 km* (answer 20): a curve still rising at 147.5 km
+  has a non-interior peak and fails c1. That is intended, but it adds to
+  the failures in small boxes.
+- *Idealized:* full sampling of the upper-layer velocity, no noise, no
+  gliders (Step 5 deferred).
+
 ### Coding
 
 *Claude (2026-11-30). Decisions that came up while running the coding
@@ -409,6 +588,39 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     separately in prompt 4 (default), or drop it?
 
 >A. Let's drop those.
+
+22. **Criterion 2 is the main limit** (prompt 4). In most cells below a pass
+    fraction of 0.9, the amplitude criterion has the lowest pass fraction.
+    The peak of a noisy curve is biased high (median A_peak/A_truth 1.4 at
+    200 km × 100 d, 1.09 at 300 km × 100 d), and the joint pass fraction is
+    most sensitive to `tol_A` (at 500 km × 1 yr: 0.57, 0.80, 0.95 for
+    `tol_A` = 0.15, 0.25, 0.35). Keep `tol_A` = 0.25 and the parabola peak
+    (default), or change either?
+
+23. **σ_boot underestimates the true scatter** (prompt 4). Over the bins
+    below 150 km, σ_boot/σ_ens has a median of 0.42–0.71 in the cells with
+    N ≥ 28. That is, the in-window bootstrap is 1.4–2.4× too small, as the
+    earlier ensemble work found. Criterion 3 keeps σ_boot (answer 7); with
+    σ_ens the joint fractions change by ≤ 0.03. Should the paper's
+    bootstrap error bars carry a note, or an inflation factor, for this?
+    No action taken.
+
+24. **Form of N_eff for the scaling figure** (prompt 4). The scatter goes as
+    L^(−1.58 ± 0.02) T^(−0.50 ± 0.01), not as N_eff^(−1/2) with
+    N_eff = (L/L_d)² T/τ. Replacing L by L − 92.5 km recovers the L^−1
+    exponent (−0.94 ± 0.02), but fits worse. For `fig_howbig_scaling.png`
+    (prompt 5), plot against (a) the fitted form
+    N_eff = (L/L_d)^3.16 T/τ (default: it collapses the data and the pass
+    fractions), (b) the area form as specified, with its misfit visible, or
+    (c) both panels?
+
+25. **Few realizations at large L** (prompt 4). L = 700 and 1000 km are
+    single boxes (2–53 realizations, all from time). L = 400 and 500 km have
+    4 boxes. The P = 0.90/0.95 answers there rest on N = 8–29. The engine
+    accepts any box origin, so overlapping tiles (e.g. origins every
+    100 km, using the periodic wrap or not) would give more, if correlated,
+    realizations. That needs a Level-0 rerun (~2 h). Do it, or accept the
+    current counts (default)?
 
 ### Engine
 
@@ -1484,3 +1696,68 @@ questions 17–21 in Q&A/Coding (added 2026-11-30 at JXP's request; future
 issues will go there too).
 
 **Next.** Prompt 4 (pass fractions and scaling).
+
+### 2026-11-30 (Coding prompt 4 — pass fractions and scaling, Level 2)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`; load 2–4.
+
+**Answers read first** (Q&A/Coding): 17 keep |r| < 250 km; 18 keep the
+chunk files; 19 ignore for now; **20 confine the peak search to
+r < 150 km**; **21 drop the periodic realizations**. Applying 20 and 21
+before Level 2:
+- added `r_peak_max` = 150 km to `TOLERANCES`, an optional `r_max` to
+  `find_peak` and `peak_vec`, and passed it through `realize_LT` (recorded
+  in the file attributes); removed `periodic` from `BOX_LABELS`;
+- deleted the six `qg_howbig_real_periodic_T*d.nc` files I had made in
+  prompt 3;
+- rebuilt Level 1 (`python qg_howbig.py realize`, 71 s): **21 364
+  realizations**. Checks rerun: as before (differences 0 or ≤ 3e-14; the
+  same three 1e-12 `polyfit` round-off cases); the periodic check case was
+  replaced by (1000 km, 5 yr).
+- Effect: median r_peak at T = 1 yr is now 100, 99, 92 km for
+  L = 150, 200, 250 (was 154, 153, 99); the interior fraction rose to
+  0.86–0.97.
+
+**Code** (`qg_howbig.py`; no existing module changed):
+- criteria: `load_table`, `wilson`, `load_curves`, `sigma_ens`,
+  `crit3_curves` (criterion 3 from the saved curves, with σ_boot or
+  σ_ens), `evaluate`, `pass_table`;
+- statistics: `sigma_table`, `peak_stats`, `integral_timescale`, `_wls`,
+  `scaling`, `logistic_neff` (scipy Nelder–Mead), `min_design`,
+  `sensitivity`;
+- `level2` (driver), run with `python qg_howbig.py level2` (5 s). Log
+  `Analysis/Outputs/qg_howbig_level2.log`.
+- Outputs in `Analysis/Outputs/`: `qg_howbig_pass.csv` (default
+  tolerances), `qg_howbig_pass_variants.csv` (σ_ens; bin-argmax peak;
+  r_pos = 100 km), `qg_howbig_sigma.csv`, `qg_howbig_peakstats.csv`,
+  `qg_howbig_scaling.csv`, `qg_howbig_mindesign.csv`,
+  `qg_howbig_sensitivity.csv`.
+- `evaluate` uses the table (`min_snr`, `min_npairs`) for criterion 3 when
+  σ_boot and the Level-1 `r_pos`/`r_min` are used, and recomputes from the
+  curves otherwise. **Check:** the two routes agree for all 21 364
+  realizations (0 differences).
+
+**Additions beyond the prompt:**
+- τ for N_eff, from the integral time scale of daily duL3 at 92.5 km per
+  box size (25–46 d, median 31 d), since τ cannot be fitted when both
+  exponents are fixed;
+- an "edge" fit with L − 92.5 km;
+- a logistic in N_eff (area form and fitted L exponent) for interpolation;
+- a table of the limiting criterion per cell;
+- an `r_pos` = 100 km variant (to show that L = 100 km fails even then).
+
+**Results:** in the new Q&A/Results section. In brief:
+- P ≥ 0.90 needs about 500 km × 2 yr, 700 km × 6 months, or 1000 km ×
+  100 d; 400 km × 3 yr rests on 16 realizations. 300 km does not reach it
+  in 5 yr, and no box ≤ 250 km is reliable.
+- Criterion 2 (amplitude, biased high in small boxes) is the usual limit,
+  then criterion 1; criterion 3 is rarely the binding one except at 100 km.
+- σ_boot/σ_ens = 0.42–0.71.
+- Scatter ∝ L^−1.58 T^−0.50.
+
+**Questions** for JXP: 22–25 in Q&A/Coding (`tol_A` and the amplitude bias;
+σ_boot underestimate; N_eff form for the scaling figure; more realizations
+at large L).
+
+**Next.** Prompt 5 (figures), after answers to 22–25 (24 affects
+`fig_howbig_scaling.png`).
