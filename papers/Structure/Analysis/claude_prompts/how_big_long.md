@@ -1519,21 +1519,25 @@ joint criteria of Q&A/Results are shown beside it, as a separate metric:
     (default), or use a longer m (50–75 d) when T ≥ 1 yr and L ≥ 300 km,
     for honest error bars in those cells? The second makes m depend on
     the survey, which an observer would also have to do.
+>A. Keep 25 d
 
 38. **Which statistic leads in the paper?** ε (default: the paper's
     number, with physical units) or `mean3` (about 5% more signal, no
     assumed shape)? They agree in 97–100% of surveys.
+>A. We will present both, but let's lead with `mean3`
 
 39. **The paper's error bars on ε.** The bootstrap's "95%" covers
     0.79–0.88 at 100 d. Batch means with a t interval covers 0.91–0.97.
     Should the paper's quoted ε uncertainties (Figure 8, the glider
     results) be recomputed with batch means? This extends answer 23 from
     a remark to a change. Default: no action until you decide.
+>A. No, we will not use batch means for Figure 8
 
 40. **Differences between boxes over years.** At T ≥ 2 yr, 7–44% of the
     variance of ε lies between tiles. This is probably the jets. Worth a
     sentence in the paper, or a check against the zonal-mean flow
     (`qg_ensemble.zonal_mean_u`)? Default: no action.
+>A. No action
 
 Coding prompt 5 (figures) can now run: all three group-B tables exist.
 
