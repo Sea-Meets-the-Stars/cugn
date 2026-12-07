@@ -85,6 +85,29 @@ Read those and modify the coding prompts to reflect the changes.
 I will then execute them with Opus 5.5 on `profx`.
 Log your work.
 
+7. Let us discuss further our metric for a non-negative measurement.
+Consider two aspects of the problem:
+   - Sufficient data to establish a non-negative measurement
+   - A spurious measurement that indicates the third moment is negative when it is not
+
+  Discuss with me possible approaches for each.
+  Use Fable. Log your work.
+
+8. I have answered questions 26-30 in the Q&A/Planning section below.
+Read those and discuss further with me
+Use Fable. Log your work.
+
+9. Thanks for the suggested metrics and approach.  Before answering the
+next round of questions, please describe in greater depth with is meant
+by batch_length and batch_means.  Continue the discussion in the 
+Q&A/Non-Negative section below.
+Use Fable. Log your work.
+
+10. Ok, I have answered the question on batching.  Please proceed to write
+coding prompt 6.  Then let me know the order in which to execute the coding prompts
+and when I should execute any of these on `profx`.
+Use Fable. Log your work.
+
 ### Coding
 
 Before any prompt below: read this whole file, in particular the plan, both
@@ -354,6 +377,121 @@ support. Log your work.
 Look at each figure after making it and fix anything unreadable. Log your
 work.
 
+6. **Sign of the cascade: batch-means test.** (Written 2026-12-07; run it
+before prompt 5.) Read all three rounds of Q&A/Non-negativity first; answers
+26–36 there are decisions. This prompt builds the test described in Round 3
+and applies it to every realization. It adds to the analysis; it does not
+change criterion 3, `evaluate`, the joint pass fractions or any existing
+output (answer 30 is deferred).
+    - **Machine.** This prompt may run on the laptop or on `profx` (it
+      overrides the "Machine" paragraph above). It needs the merged Level-0
+      files `$OS_DATA/QG/BoxSF/qg_box_sf_L{L}km.nc` for all nine box sizes
+      (2.5 GB; the `chunks/` directory is not needed) and
+      `Analysis/Outputs/qg_howbig_realizations.parquet`. If the Level-0
+      files are missing on the machine you are on, write and test the code
+      as far as the region-file check below allows, then stop and report;
+      do not recompute Level 0.
+    - **Code.** A new module `Analysis/py/qg_howbig_sign.py`, importing from
+      `qg_howbig.py` (`load_level0`, `BOX_LABELS`, `WINDOWS`, `wilson`,
+      `load_table`) and `qg_ensemble.py` (`centered_s3`, `fit_eflux`,
+      `make_windows`, `RFIT`). Do not modify `qg_howbig.py`.
+      `qg_howbig_batch_demo.batch_eps` is a slow, looped reference for one
+      box and one survey: vectorize over boxes, but reproduce it.
+    - **Statistics** (answer 31: both). For a set of days, average S1, S2,
+      S3 over the days, form `duL3_c`, then:
+        - `eps`: `fit_eflux` over 15–70 km;
+        - `mean3`: the unweighted mean of `duL3_c` over the same bins
+          (15 ≤ r ≤ 70 km, the selection `fit_eflux` uses; 11 bins).
+    - **Batches** (answer 36). For a survey of T days and a nominal batch
+      length m: K = floor(T/m) batches; split *all* T days, in time order,
+      into K consecutive batches of nearly equal length
+      (`np.array_split`), so no day is dropped. Each batch is centred on its
+      own mean moments. For each statistic x: the batch values x_1 … x_K,
+      s = their sample standard deviation (ddof = 1), and the standard
+      error se = s/√K with K − 1 degrees of freedom. Nominal m = 25 d is
+      the default; also compute m = 15, 20, 35 and 50 d. Note that
+      different m can give the same K (T = 100 d: m = 35 and 50 both give
+      K = 2); record the actual batch length T/K.
+    - **Surveys.** The same realizations as Level 1: every box of every
+      size, windows from `make_windows` for T = 100, 182, 365, 730, 1095,
+      1825 d. The survey value of each statistic uses all T days centred on
+      the survey means; for `eps` it must equal the `eps` column of the
+      Level-1 table.
+    - **Save measurements, not flags.** One table,
+      `Analysis/Outputs/qg_howbig_sign_realizations.parquet` (and csv), one
+      row per (L, box, T, iwin, m): the keys of the Level-1 table (`label,
+      L, box, x0, y0, T, iwin, t0, t1`), `m`, `K`, and for each statistic
+      the survey value, the mean of the batch values and `se`. The
+      confidence levels must not be baked in.
+    - **Test** (answers 29, 34: one-sided, 95% and 99%). A function
+      `sign_outcome(x, se, K, level)` returning, with
+      t = `scipy.stats.t.ppf(level, K − 1)`: *positive* if x − t se > 0,
+      *negative* if x + t se < 0, otherwise *indeterminate*.
+    - **Rates.** `Analysis/Outputs/qg_howbig_sign_rates.csv`, one row per
+      (statistic, L, T, m, level): N, K, the fractions positive, negative
+      and indeterminate with Wilson 68% intervals, the coverage (fraction of
+      surveys with x − t se below the mean of x over the realizations of
+      that (L, T)), and the median se divided by the standard deviation of x
+      over those realizations. For comparison add rows, for `eps` only,
+      using `eps_err` from the Level-1 table with the normal one-sided
+      multiplier (`scipy.stats.norm.ppf(level)`), labelled as the bootstrap.
+    - **Batch independence.** `qg_howbig_sign_batchcorr.csv`: for each L and
+      m, cut each box's whole record into batches of m days, take anomalies
+      about that box's mean over its batches, and give the correlation
+      between consecutive batches pooled over boxes
+      (`qg_howbig_batch_demo.batch_correlation` shows the calculation), for
+      both statistics.
+    - **Designs.** `qg_howbig_sign_mindesign.csv`: for each statistic, level
+      and L, the smallest T at which the positive fraction reaches 0.68,
+      0.90 (`P_min`, answer 35) and 0.95 at m = 25 d, and the largest
+      negative fraction over all (L, T). Say how well each is determined
+      (N, Wilson interval).
+    - **Checks to run and report** (stop and report if one fails; do not
+      adjust it):
+        - *Worked example.* With the region file
+          `Analysis/Output/SF_region_x400_y400_200km_5years.nc` loaded as in
+          `qg_howbig_batch_demo.py`, the survey of days 7062–7161 with
+          m = 25 d must give batch `eps` = 5.604e-11, 7.178e-11, 2.475e-10,
+          4.012e-10, survey `eps` = 1.897e-10 and se = 8.153e-11
+          (m² s⁻³), and 95% and 99% lower limits of −2.15e-12 and
+          −1.805e-10: all *indeterminate*. This check needs no Level-0
+          file.
+        - *Same box from Level 0.* The 200 km tile at x0 = y0 = 400 km,
+          time indices 7062–7161, must give the same numbers (the engine
+          was validated against that file; expect agreement to at least
+          six digits, and report what you get).
+        - *Level-1 identity.* Survey `eps` equals the Level-1 `eps` for all
+          21 364 realizations (report the largest relative difference).
+        - *Loop against vector.* For (200 km, 365 d) and (100 km, 100 d),
+          the vectorized batch values equal `batch_eps` applied box by box,
+          once `batch_eps` is given the same equal-length split (write a
+          small reference that does so; `batch_eps` itself drops leftover
+          days).
+        - *Prototype.* Compare the rates for L = 100, 200, 300 km and
+          T = 100, 182, 365 d with `Analysis/Outputs/qg_howbig_batch_scan.csv`
+          (5 yr, central boxes, leftover days dropped). They need not be
+          equal; report the differences and whether they are within the
+          binomial scatter.
+    - **Is 25 days long enough?** (answer 36). For each L, report the
+      consecutive-batch correlation and the 95% and 99% coverage against m.
+      The prototype found the correlation rising with L (0.17 at 300 km for
+      m = 25 d). If at m = 25 d any box size has coverage below the nominal
+      level by more than twice its binomial error, or a correlation above
+      about 0.3, say so plainly and show what m would be needed; do not
+      change the default yourself. Coverage at 99% cannot be tested where N
+      is small (L ≥ 400 km, T ≥ 1 yr): say where that is.
+    - **Write up** in a new `Round 4: results` under Q&A/Non-negativity:
+      the positive and negative fractions in the (L, T) plane at both levels
+      for both statistics (m = 25 d), the bootstrap rows beside them, the
+      answer to "how big and how long to establish the sign", the batch
+      length findings, how `eps` and `mean3` differ, the caveats (few
+      realizations at large L and T; tiles and windows are not fully
+      independent), and questions for JXP, among them how this test should
+      enter the joint pass fraction (answer 30). State numbers with their
+      uncertainties.
+    - Report the run time. Expected: minutes.
+Log your work, including the model and the machine.
+
 (The finite-glider analysis, Step 5 of the plan, is deferred; its prompts
 will be written after the results above are reviewed.)
 
@@ -537,6 +675,531 @@ binding one.
   the failures in small boxes.
 - *Idealized:* full sampling of the upper-layer velocity, no noise, no
   gliders (Step 5 deferred).
+
+### Non-negativity
+
+*Claude (2026-12-05), Planning prompt 7. Code: `Analysis/py/qg_howbig_nonneg.py`;
+table `Analysis/Outputs/qg_howbig_nonneg.csv`, log `qg_howbig_nonneg.log`.
+Run on the laptop from the realization table only (21 364 realizations); the
+per-bin curves are on `profx` and were not used. The truth is positive in
+every bin below 150 km, so every "negative" counted here is spurious.*
+
+**Where criterion 3 stands.** It asks one question (no bin with 5 < r < 150 km
+more than 1 σ_boot below zero) and is used for two purposes. It serves
+neither well:
+
+- It does not show that there are enough data. A noisier survey has a larger
+  σ and passes more easily.
+- It is a poor alarm for a wrong sign. It fires often when nothing is wrong
+  (table below), because there are 29 correlated bins and σ_boot is too small.
+
+I suggest treating your two aspects as two separate error rates of a
+survey, each measured from the ensemble:
+
+- **Aspect 1, power:** the probability that a survey of size (L, T)
+  establishes a positive third moment.
+- **Aspect 2, false alarm:** the probability that it reports a negative
+  third moment, when the truth is positive.
+
+Each survey then has three possible outcomes: positive established,
+indeterminate, or negative reported. The paper's glider results are of the
+second kind.
+
+**What the ensemble already says.** Two families of statistic are in the
+table: per-bin tests against σ_boot, and one integrated number, the fitted
+flux ε over 15–70 km with its bootstrap error. Fractions of realizations:
+
+| L × T | any bin < −1σ | any bin < −2σ | any bin < −3σ | all bins > +1σ | ε > +2σ | ε < −2σ | ε < 0 | ε > +2σ (true scatter) |
+|---|---|---|---|---|---|---|---|---|
+| 100 km × 100 d | 0.53 | 0.28 | 0.11 | 0 (geometry) | 0.31 | 0.030 | 0.215 | 0.09 |
+| 150 km × 100 d | 0.38 | 0.21 | 0.11 | 0.25 | 0.52 | 0.012 | 0.100 | 0.17 |
+| 150 km × 1 yr | 0.27 | 0.12 | 0.04 | 0.29 | 0.82 | 0 | 0.004 | 0.54 |
+| 200 km × 100 d | 0.27 | 0.14 | 0.07 | 0.34 | 0.79 | 0.002 | 0.035 | 0.38 |
+| 200 km × 1 yr | 0.20 | 0.07 | 0.02 | 0.44 | 0.97 | 0 | 0.003 | 0.89 |
+| 300 km × 100 d | 0.25 | 0.15 | 0.08 | 0.44 | 0.98 | 0 | 0 | 0.74 |
+| 300 km × 1 yr | 0.13 | 0.06 | 0.01 | 0.53 | 1.00 | 0 | 0 | 1.00 |
+| 500 km × 100 d | 0.09 | 0.04 | 0.02 | 0.68 | 1.00 | 0 | 0 | 1.00 |
+| 500 km × 1 yr | 0.02 | 0 | 0 | 0.95 | 1.00 | 0 | 0 | 1.00 |
+
+The first three columns are the current criterion-3 test at `nsig` = 1, 2, 3
+(a failure is a spurious alarm). "True scatter" replaces each survey's
+bootstrap error with the ensemble standard deviation of ε for that cell.
+
+1. **Per-bin tests give many false alarms.** Even at 3 σ_boot, 8% of
+   300 km × 100 d surveys and 11% of 150 km × 100 d surveys have a
+   "significantly negative" bin. For independent Gaussian bins with correct
+   errors, 3σ would give about 0.1% per bin.
+2. **An integrated statistic almost never gives a false alarm.** ε < −2σ
+   occurs in 3% of 100 km × 100 d surveys, 1.2% at 150 km × 100 d, and
+   essentially never beyond.
+3. **The sign is much easier to establish than the shape.** The joint
+   criteria needed about 500 km × 2 yr. With the true scatter, ε is positive
+   at 2σ in about 90% of surveys at 200 km × 1 yr, 150 km × 2 yr or
+   250 km × 6 months (0.89, 0.90, 0.86), and in 74% at 300 km × 100 d.
+4. **σ_boot is too small for ε as well**, by a factor of 2.2–2.7 at 100 days
+   and 1.3–1.9 at 2–5 years, at every box size. It makes "positive
+   established" look much more common than it is (0.52 against 0.17 at
+   150 km × 100 d).
+
+One caution: ε covers 15–70 km, so it answers "is the cascade inverse over
+the fitted range", not "is the third moment positive out to 150 km".
+
+**Aspect 1: approaches to "sufficient data"**
+
+- **(1a) Every bin significantly positive** (`duL3_c − nσ > 0` in all bins).
+  Simple and already saved. It is strict and is set by the noisiest bins at
+  large r: 0.44 at 300 km × 100 d, 0.95 only at 500 km × 1 yr.
+- **(1b) One integrated statistic with its error.** Candidates: ε over
+  15–70 km (already saved); the mean of `duL3_c` over 5–150 km; or the
+  amplitude of a fixed shape fitted to 5–150 km. The noise between bins is
+  strongly correlated, so one number loses little and has a clean
+  significance. A fitted shape needs a shape, which for the ocean is not
+  known; the mean and ε do not.
+- **(1c) A calibrated error.** Any "nσ" statement needs σ to be right.
+  Options: multiply σ_boot by a factor calibrated on the ensemble; resample
+  in space as well as time (most of the variance is which eddies are in the
+  box, which a bootstrap over days cannot see); or use longer blocks.
+- **(1d) Sign consistency across sub-windows.** Split the survey into K
+  pieces and require the same sign in most. It needs no σ, but has little
+  power for short surveys.
+- **(1e) A design-level rule.** Skip the survey-level test and call (L, T)
+  sufficient when the ensemble signal-to-noise exceeds a threshold. This is
+  exact here but cannot be applied to real data.
+
+**Aspect 2: approaches to the spurious negative**
+
+- **(2a) Choose what "indicates negative" means**, then count it. Three
+  levels: the point estimate is negative (ε < 0: 21% at 100 km × 100 d, 10%
+  at 150 km × 100 d, under 1% from 200 km × 6 months); it is significantly
+  negative (ε < −2σ: at most 3%); or some bin is significantly negative
+  (8–28% at 100 days).
+- **(2b) If the test stays per-bin, correct for the number of bins.** Set
+  the threshold from the distribution of the most negative bin in the
+  bootstrap resamples, so the whole curve has the intended false-alarm rate.
+- **(2c) Require a contiguous run of negative bins** (for example over at
+  least 30 km), since noise in neighbouring bins moves together and a real
+  sign change would be broad.
+- **(2d) Restrict the range.** Negatives grow with r; a limit below 150 km
+  lowers the rate but narrows the claim.
+- **(2e) Calibrate σ**, as in (1c). This matters more here than for
+  aspect 1, because an underestimated σ directly inflates the false alarms.
+
+**What I would do.** Replace criterion 3 with two reported rates per (L, T):
+the probability of establishing a positive value and the probability of
+reporting a negative one, both from one integrated statistic over 5–150 km
+with a calibrated error (1b + 1c for both aspects). Keep the per-bin counts
+as a diagnostic of where in r the trouble is. A design would be reliable for
+sign if the first rate is at least `P_min` and the second is below a chosen
+α.
+
+**What it would take.** The mean over 5–150 km, the bootstrap of the most
+negative bin, and the run length all need the per-bin curves or the
+resamples, which are on `profx`. That is a Level-1 rerun of about a minute;
+no Level-0 rerun. Resampling in space would need new code, since the engine
+stores each box as a whole.
+
+**Questions for JXP**
+
+26. Is the target the sign of the cascade (one integrated number), or
+    positivity at every scale out to 150 km? The first is reached at roughly
+    200–300 km and a year or less; the second is much harder.
+>A. The target is the sign of the cascade.  And let us focus on 15-70km.
+
+27. Which integrated statistic: ε over 15–70 km (already saved), the mean of
+    `duL3_c` over 5–150 km (my suggestion), or a fitted shape?
+>A. Let us focus on 15-70km and `duL3_c`.  If I need to re-run on `profx`, I will do so.
+
+28. Which error: σ_boot as an observer would compute it, σ_boot times a
+    calibrated factor (my suggestion as a first step), or a new bootstrap
+    that also resamples in space?
+>A. As we are focused on the integrated statistic, we should develop an error for 
+it specifically.  Without a calibrated factor.
+
+29. Thresholds: 2σ for both "positive established" and "negative reported",
+    with a false-alarm limit α = 5%?
+>A. Let's consider 95% and 99% confidence intervals.
+
+30. Should the new positivity test replace criterion 3 in the joint pass
+    fraction, or be reported alongside the three existing criteria? It is
+    stricter than criterion 3, so the joint fractions in Q&A/Results would
+    change.
+>A. We will revisit this after the test is designed and implemented.
+
+#### Round 2 (Claude, 2026-12-06, Planning prompt 8, after your answers)
+
+*Code: `Analysis/py/qg_howbig_epserr.py`; log `Analysis/Outputs/qg_howbig_epserr.log`;
+tables `qg_howbig_epserr_table.csv` (part A), `qg_howbig_epserr_proto.csv` and
+`qg_howbig_epserr_proto_real.csv` (part B). Run on the laptop.*
+
+**What I take as decided.**
+
+- The target is the sign of the cascade, from `duL3_c` over 15–70 km
+  (answers 26, 27).
+- The error is built for that one number, with no factor tuned on the
+  ensemble (answer 28).
+- The test is reported at 95% and 99% confidence (answer 29).
+- How it enters the joint pass fraction waits until the test exists
+  (answer 30).
+
+For the number itself I have used ε, the fit of `duL3_c` = (3/2) ε r over
+15–70 km. It is already saved, it is the quantity the paper quotes, and it
+is a weighted mean of the bins (weights ∝ r). Question 31 asks you to
+confirm it.
+
+**Finding 1: the missing variance is in time, inside the window.** Before
+designing an error I checked where the bootstrap's shortfall comes from
+(part A, all 21 364 realizations):
+
+- *It is not place.* The fraction of the variance of ε that lies between
+  boxes is 0.00–0.04 for every box size at T ≤ 1 yr. Boxes do not have
+  different long-term fluxes. The pulls about each box's own mean are as
+  wide as about the cell mean (2.08 against 2.01 at 100 km × 100 d).
+- *It is not slow variability.* ε in consecutive windows of the same box is
+  uncorrelated (−0.02 to +0.07 at T = 100 and 182 d).
+
+So a single survey holds the information needed for a correct error, and
+resampling in space (my option in question 28) is not needed. The 10-day
+block bootstrap fails for reasons internal to the method.
+
+**Finding 2: a Student-t interval on a few independent pieces is close to
+correct.** Part B runs candidate errors on the 5-yr region files on this
+laptop (nine 100 km, nine 200 km and four 300 km boxes). Candidates:
+
+- **boot10 / boot25 / boot50:** the current block bootstrap with 10-, 25-
+  and 50-day blocks, and a normal interval (±1.96 σ, ±2.58 σ).
+- **batch25 / batch50:** cut the survey into K consecutive batches of 25 or
+  50 days, compute ε in each, take σ = std(ε_k)/√K, and use a Student-t
+  interval with K − 1 degrees of freedom.
+- **tau:** linearize ε into a daily series, measure its integral time scale
+  τ in the window, take σ = std × √(τ/T), and use a Student-t interval with
+  T/τ − 1 degrees of freedom.
+
+"Coverage" is the fraction of surveys whose interval contains the mean ε of
+the cell; it should equal the confidence level. "Positive" is the fraction
+whose interval lies entirely above zero.
+
+At 95%:
+
+| L × T | boot10 coverage | boot10 positive | batch25 coverage | batch25 positive | tau coverage | tau positive |
+|---|---|---|---|---|---|---|
+| 100 km × 100 d | 0.72 | 0.29 | 0.96 | 0.05 | 0.94 | 0.07 |
+| 200 km × 100 d | 0.74 | 0.81 | 0.93 | 0.31 | 0.91 | 0.39 |
+| 300 km × 100 d | 0.69 | 0.99 | 0.92 | 0.65 | 0.89 | 0.79 |
+| 200 km × 182 d | 0.78 | 0.91 | 0.90 | 0.68 | 0.88 | 0.63 |
+| 300 km × 182 d | 0.75 | 1.00 | 0.95 | 0.98 | 0.95 | 0.90 |
+| 200 km × 1 yr | 0.87 | 1.00 | 0.93 | 0.93 | 0.93 | 0.91 |
+| 300 km × 1 yr | 0.90 | 1.00 | 0.95 | 1.00 | 0.95 | 1.00 |
+
+At 99%:
+
+| L × T | boot10 coverage | boot10 positive | batch25 coverage | batch25 positive | tau coverage | tau positive |
+|---|---|---|---|---|---|---|
+| 200 km × 100 d | 0.84 | 0.67 | 0.99 | 0.08 | 0.96 | 0.23 |
+| 300 km × 100 d | 0.81 | 0.96 | 1.00 | 0.24 | 0.97 | 0.44 |
+| 200 km × 182 d | 0.84 | 0.84 | 0.99 | 0.33 | 0.98 | 0.34 |
+| 300 km × 182 d | 0.83 | 0.98 | 0.98 | 0.80 | 0.98 | 0.70 |
+| 200 km × 1 yr | 0.89 | 1.00 | 0.96 | 0.80 | 0.98 | 0.73 |
+| 300 km × 1 yr | 0.95 | 1.00 | 0.95 | 1.00 | 0.95 | 1.00 |
+
+N is 162, 90, 45 for the 100 and 200 km rows at 100 d, 182 d, 1 yr, and 72,
+40, 20 for 300 km. A coverage of 0.95 from N = 45 has a binomial error of
+±0.03, so the 1-yr rows cannot separate the good candidates.
+
+1. **The bootstrap's "95%" interval covers 69–78% at 100–182 days** and
+   its "99%" covers 81–84%. Longer blocks do not fix it: 25-day blocks gain
+   a few points, and 50-day blocks in a 100-day survey are worse (0.57),
+   because there are only two blocks to draw from.
+2. **Batch means with a t interval covers 90–96% at 95% and 96–100% at
+   99%**, with nothing tuned on the ensemble. The tau version is close
+   (88–95% and 96–98%).
+3. **Two things were wrong with the bootstrap, and both matter.** Its σ is
+   too small (0.54–0.69 of the true scatter, against 0.70–0.93 for batch25
+   and 0.72–1.03 for tau). And a 100-day survey holds only a few
+   independent samples, so the normal multiplier 1.96 is too small: with
+   four batches the t multiplier is 3.18 at 95% and 5.84 at 99%. The tau
+   error with a normal interval covers 0.84 at 200 km × 100 d; the same
+   error with the t interval covers 0.91.
+4. **A spurious negative almost never occurs.** With batch25 at 95%, the
+   interval lies entirely below zero in 0.6% of 100 km × 100 d surveys and
+   in none of the others.
+5. **Honest intervals cost power.** At 300 km × 100 d the bootstrap claimed
+   a positive flux in 99% of surveys; batch25 gives 65% at 95% and 24% at
+   99%. In this prototype the sign is established at 95% confidence in at
+   least 90% of surveys at about 200 km × 1 yr or 300 km × 6 months. At 99%
+   those two designs reach 0.80, and 300 km × 1 yr reaches 1.00.
+
+This is close to what the "true scatter" column said in Round 1 (0.89 at
+200 km × 1 yr), now from an error an observer can compute.
+
+**The test I propose.**
+
+1. Statistic: ε from `duL3_c` over 15–70 km, centred on the survey means.
+2. Error: batch means over K consecutive batches of the survey.
+3. Interval: ε ± t(K − 1) × σ, at 95% and 99%.
+4. Outcome per survey: positive established (interval above zero),
+   negative reported (interval below zero), or indeterminate.
+5. Per (L, T): the fraction of surveys with each outcome, and the coverage
+   as a check that the interval is honest.
+
+**Limits of the prototype.**
+
+- It uses 5 yr and the central boxes only; the 1-yr cells have 20–45
+  surveys. The full table needs Level 0 on `profx` (all nine box sizes,
+  14.7 yr).
+- The batch length is a real choice. Short batches are not independent and
+  the coverage falls (batch25 gives 0.90 at 200 km × 182 d). Long batches
+  leave few degrees of freedom and little power (batch50 at 100 days has
+  two batches and a multiplier of 12.7; it establishes the sign in 15% of
+  200 km surveys). I have tried only 25 and 50 days.
+- Each batch is centred on its own means, while the survey value is centred
+  on the survey means. For small boxes these differ; the coverage numbers
+  above include that effect and it has not been isolated.
+- Intervals are two-sided, so a 95% interval allows 2.5% of spurious
+  negatives.
+
+**What it would take.** One new function that reads Level 0 and adds the
+batch and tau errors of ε for every realization, and a table of outcome
+rates per (L, T). No Level-0 rerun; I expect minutes on `profx`. I can write
+it as coding prompt 6 once the questions below are answered.
+
+**Questions for JXP**
+
+31. Is ε (the fit over 15–70 km, weights ∝ r) the integrated statistic, or
+    do you prefer the plain mean of `duL3_c` over those bins? They differ
+    only in the weights. Default: ε.
+>A. Let us consider both
+
+32. Which error is the primary one: batch means (my suggestion: simplest to
+    explain and to apply to glider data) or the integral-time-scale error?
+    Default: batch means primary, with tau and the current bootstrap carried
+    in the table for comparison.
+>A. Use batch means
+
+33. Batch length: a fixed number of days, or a fixed number of batches per
+    survey? I suggest scanning 15, 20, 25, 35 and 50 days on `profx` and
+    choosing the shortest length whose coverage holds at both levels.
+
+34. One-sided or two-sided intervals? Two-sided (default) matches how an
+    error bar is read; one-sided gives more power for the question "is it
+    positive".
+>A. One-sided
+
+35. Is P_min = 0.90 also the target for "positive established"? And should
+    I write coding prompt 6 for Opus 5.5 on `profx`, as before?
+>A. Yes, that is the target.  And do write for Opus 5.5 on `profx`.
+
+#### Round 3: what "batch means" and "batch length" mean (Claude, 2026-12-06, Planning prompt 9)
+
+*Code: `Analysis/py/qg_howbig_batch_demo.py`; log
+`Analysis/Outputs/qg_howbig_batch_demo.log`; table `qg_howbig_batch_scan.csv`.
+Run on the laptop with the 5-yr region files. Intervals here are one-sided
+(your answer 34); Round 2 used two-sided ones, so the numbers differ.*
+
+**The problem batch means solves.** A survey gives one value of ε. To put an
+error on it we need to know how much ε would change if the survey were
+repeated. The daily fields cannot answer that directly, because one day
+looks like the next: the eddies in the box persist for weeks, so 100 days
+are far fewer than 100 independent measurements, and the scatter of daily
+values divided by √100 is much too small.
+
+**The method.** Batch means sidesteps the correlation instead of modelling
+it:
+
+1. Cut the survey's T days, in time order, into K consecutive pieces of m
+   days each. These pieces are the **batches** and m is the **batch
+   length**. K = T/m.
+2. Treat each batch as a short survey of its own. Average its daily moments
+   S1, S2, S3 over its m days, form `duL3_c`, and fit ε over 15–70 km. This
+   gives K values ε_1 … ε_K (the "batch means").
+3. If m is longer than the time the flow takes to forget itself, the ε_k
+   are nearly independent measurements of the same quantity. Their sample
+   standard deviation s then measures the real scatter of an m-day survey.
+4. The full survey is the average of K such batches, so its standard error
+   is σ = s/√K.
+5. σ rests on only K numbers, so it is itself uncertain. The Student-t
+   distribution with K − 1 degrees of freedom accounts for this: the limit
+   is ε − t(K − 1) × σ, where the multiplier t is larger than the normal
+   value when K is small.
+
+**One survey written out.** The 200 km box at (400, 400) km, the last 100
+days of the record, m = 25 d, so K = 4. Units of 10⁻¹⁰ m² s⁻³:
+
+| batch | days | ε_k |
+|---|---|---|
+| 1 | 7062–7086 | 0.56 |
+| 2 | 7087–7111 | 0.72 |
+| 3 | 7112–7136 | 2.48 |
+| 4 | 7137–7161 | 4.01 |
+
+- Mean of the four batches: 1.94. The survey's own ε, from all 100 days:
+  1.90.
+- Scatter between batches: s = 1.63. Standard error: σ = 1.63/√4 = 0.82.
+- 95% one-sided: t(3) = 2.35, so the lower limit is 1.90 − 2.35 × 0.82 =
+  −0.02. The sign is **not** established (by a hair).
+- 99% one-sided: t(3) = 4.54, lower limit −1.81. Not established.
+- With the normal multiplier (1.64) the 95% limit would have been +0.56,
+  and the survey would have claimed a positive flux.
+
+**The decision rule** (one-sided, at confidence level 95% or 99%):
+
+- *positive established:* the lower limit ε − t σ is above zero;
+- *negative reported:* the upper limit ε + t σ is below zero;
+- *indeterminate:* otherwise.
+
+**Why the batch length matters.** It sets two things that pull in opposite
+directions.
+
+- *Too short, and the batches are not independent.* Neighbouring batches
+  then share the same eddies, their scatter s understates the real scatter,
+  and the limit is too optimistic. This is the same fault as the 10-day
+  bootstrap.
+- *Too long, and there are too few batches.* The multiplier grows quickly
+  as K falls:
+
+| K (batches) | 2 | 3 | 4 | 5 | 7 | 10 | 14 | normal |
+|---|---|---|---|---|---|---|---|---|
+| t, 95% one-sided | 6.31 | 2.92 | 2.35 | 2.13 | 1.94 | 1.83 | 1.77 | 1.64 |
+| t, 99% one-sided | 31.8 | 6.96 | 4.54 | 3.75 | 3.14 | 2.82 | 2.65 | 2.33 |
+
+A 100-day survey with 50-day batches has K = 2 and needs ε > 6.3 σ; the
+same survey with 25-day batches needs ε > 2.35 σ.
+
+**What the model says about the batch length.** I cut each box's 5-yr
+record into batches and measured the correlation of ε between consecutive
+batches (zero means independent):
+
+| batch length m | 10 d | 15 d | 20 d | 25 d | 35 d | 50 d |
+|---|---|---|---|---|---|---|
+| 100 km boxes | 0.39 | 0.15 | 0.03 | −0.06 | −0.18 | −0.16 |
+| 200 km boxes | 0.51 | 0.32 | 0.19 | 0.08 | −0.05 | −0.12 |
+| 300 km boxes | 0.56 | 0.39 | 0.27 | 0.17 | 0.03 | −0.11 |
+
+ε forgets itself in roughly 20–35 days, and more slowly in larger boxes.
+
+The effect on the test (one-sided, 95%; "coverage" should be 0.95,
+"positive" is the fraction of surveys that establish the sign):
+
+| L × T | m = 10 d | m = 15 d | m = 20 d | m = 25 d | m = 35 d | m = 50 d |
+|---|---|---|---|---|---|---|
+| 200 km × 100 d, coverage | 0.91 | 0.95 | 0.96 | 0.95 | 0.96 | 0.95 |
+| 200 km × 100 d, positive | 0.81 | 0.68 | 0.61 | 0.50 | 0.25 | 0.24 |
+| 300 km × 100 d, coverage | 0.85 | 0.92 | 0.90 | 0.94 | 1.00 | 0.93 |
+| 300 km × 100 d, positive | 0.99 | 0.96 | 0.97 | 0.90 | 0.38 | 0.39 |
+| 200 km × 182 d, coverage | 0.92 | 0.96 | 0.96 | 0.98 | 0.97 | 0.98 |
+| 200 km × 182 d, positive | 0.91 | 0.90 | 0.89 | 0.86 | 0.72 | 0.46 |
+| 300 km × 182 d, coverage | 0.90 | 0.95 | 0.95 | 0.98 | 0.98 | 0.98 |
+| 300 km × 182 d, positive | 1.00 | 1.00 | 1.00 | 0.98 | 0.98 | 0.78 |
+
+- At m = 10 d the coverage is low (0.85–0.92): the batches are correlated.
+- From m = 20–25 d the coverage holds (0.90–0.98). N is 40–162 per cell, so
+  each coverage is uncertain by ±0.02–0.04.
+- Beyond 25 d the coverage does not improve and the power drops sharply for
+  100-day surveys.
+- At 99% (in the table file), m = 25 d covers 0.99–1.00 everywhere, and the
+  sign is established in 0.14 (200 km × 100 d), 0.36 (300 km × 100 d), 0.47
+  (200 km × 182 d), 0.93 (300 km × 182 d) and 0.91 (200 km × 1 yr) of
+  surveys.
+- No spurious negative occurred for L ≥ 200 km at any batch length; at
+  100 km × 100 d the rate is 1–3% at 95%.
+
+So about 25 days is the shortest batch that is safe in this model for boxes
+up to 300 km. It is close to the eddy integral time scale found earlier
+(25–46 d for the daily third moment at 92 km).
+
+**What the method assumes.**
+
+- *Batches are independent.* True only if m exceeds the memory of the flow.
+  Larger boxes have longer memory (table above), so 400–1000 km must be
+  checked on `profx`.
+- *The ε_k are roughly Gaussian.* The t interval tolerates moderate
+  departures; the coverage test is the check.
+- *The mean of the batches equals the survey value.* Each batch is centred
+  on its own mean velocity difference S1, the survey on the survey's. Here
+  the two agree within 1–6% on average (1.94 against 1.90 in the example).
+- *The survey is statistically steady.* A trend across the survey inflates
+  s, which makes the test more cautious, not less.
+
+**How it differs from the bootstrap.** The block bootstrap also cuts the
+record into blocks, but it draws them at random with replacement many times
+and takes the spread of the redrawn averages, then uses the normal
+multiplier. Batch means uses each batch once, with no random draws, and pays
+for the small number of independent pieces through the t multiplier. That
+payment is what the bootstrap was missing.
+
+**Two practical details for the coding prompt.**
+
+- *Leftover days.* With m fixed at 25 d, a 182-day survey has 7 batches and
+  7 unused days. I would instead set K = floor(T/m) and split all T days
+  into K nearly equal batches (26 d each for 182 d), so that the batches
+  and the survey cover the same days.
+- *In observations,* m must be chosen without an ensemble. The observer's
+  guide is the decorrelation time of the mesoscale field, and each batch
+  must still hold enough pairs for a stable ε. This belongs to the glider
+  step.
+
+**Question 33, restated.**
+
+36. Batch length. I suggest a nominal m = 25 d (K = floor(T/25), batches of
+    equal length T/K), with the scan over 15, 20, 25, 35 and 50 d repeated
+    on `profx` for all nine box sizes as the check. If the 400–1000 km boxes
+    need longer batches, I would report it and ask before changing m. Do you
+    agree, or do you prefer a fixed number of batches per survey?
+
+I have not written coding prompt 6 yet: it depends on this answer. Your
+other answers are noted for it (31: both ε and the plain mean of `duL3_c`
+over 15–70 km; 32: batch means; 34: one-sided; 35: P_min = 0.90).
+
+>A. Yes, I agree with the your plan for the batches.  Please write coding prompt 6.
+I will then perform the coding on this laptop.
+
+#### Order of the coding prompts and where to run them (Claude, 2026-12-07, Planning prompt 10)
+
+Coding prompt 6 is written (Prompts/Coding). Prompts 0–4 are done; 5 and 6
+remain.
+
+**One thing to settle first: the laptop does not have the Level-0 files.**
+Prompt 6 needs `$OS_DATA/QG/BoxSF/qg_box_sf_L*km.nc`, which exist only on
+`profx` (I checked: there is no `BoxSF` directory under `$OS_DATA/QG/` here).
+Two ways to proceed:
+
+- **(a) Copy them to the laptop** (my suggestion, given your answer 36).
+  The ten merged files are 2.5 GB; the `chunks/` directory (another 2.5 GB)
+  is not needed. Copy `realizations/` as well (40 MB): prompt 5 reads it.
+  For example, with the `profx` path filled in:
+  `rsync -av --exclude chunks profx:<OS_DATA on profx>/QG/BoxSF/ $OS_DATA/QG/BoxSF/`
+  After that, nothing further needs `profx`.
+- **(b) Run prompt 6 on `profx`.** Then commit and push from the laptop
+  first, and pull on `profx`: prompt 6 uses `qg_howbig_batch_demo.py` and
+  `qg_howbig_epserr.py`, which exist only here so far.
+
+Prompt 6 is written to work either way. If it finds no Level-0 files it
+writes the code, runs the one check that needs only the region files, and
+stops.
+
+**Order.**
+
+1. Copy the files (a), or sync the repository to `profx` (b).
+2. **Coding prompt 6** (Opus 5.5). Minutes of computing. It ends with a
+   Round 4 of results and new questions in Q&A/Non-negativity.
+3. **You decide**, from those results: how the sign test enters the joint
+   pass fraction (answer 30), and questions 22–25 in Q&A/Coding, which are
+   still open. Question 24 sets the x-axis of the scaling figure, and
+   answer 30 changes what `fig_howbig_pass.png` shows.
+4. **A short planning prompt to me** to revise coding prompt 5 for those
+   decisions. I would add a figure of the positive fraction in the (L, T)
+   plane at 95% and 99%. If answer 30 changes the joint criterion,
+   `evaluate` and Q&A/Results also need a small revision, which I would
+   write as a prompt 7.
+5. **Coding prompt 5** (figures). It reads only saved products, including
+   the curves in `$OS_DATA/QG/BoxSF/realizations/`, so it runs wherever
+   those are: the laptop under (a), `profx` under (b).
+
+Nothing here needs a Level-0 rerun. The only item that would is question 25
+(overlapping tiles for more realizations at large L, about 2 h on `profx`
+with 12 processes); if you choose it, it comes before step 2, and Level 1
+and Level 2 (`python qg_howbig.py realize`, then `level2`; about 80 s) are
+rebuilt after it.
+
 
 ### Coding
 
@@ -1761,3 +2424,174 @@ at large L).
 
 **Next.** Prompt 5 (figures), after answers to 22–25 (24 affects
 `fig_howbig_scaling.png`).
+
+### 2026-12-05 (Planning prompt 7 — the non-negativity metric: power and false alarms)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+Wrote the discussion in a new Q&A/Non-negativity section. To ground it, added
+`Analysis/py/qg_howbig_nonneg.py`, which reads only
+`Analysis/Outputs/qg_howbig_realizations.parquet` (21 364 rows) and writes
+`qg_howbig_nonneg.csv` and `qg_howbig_nonneg.log`. No existing code or
+product was changed. The per-bin curves and Level-0 files are on `profx` and
+were not used.
+
+**Framing.** JXP's two aspects are treated as two error rates of a survey:
+the power to establish a positive value, and the rate of reporting a
+negative one when the truth is positive. Criterion 3 as specified measures
+neither cleanly.
+
+**Numbers** (fractions of realizations; σ is σ_boot unless stated).
+
+- Some bin below −2σ: 0.28 (100 km × 100 d), 0.21 (150 km × 100 d), 0.15
+  (300 km × 100 d), 0.04 (500 km × 100 d). Below −3σ: 0.11, 0.11, 0.08, 0.02.
+- ε (15–70 km) below −2σ: 0.030, 0.012, 0, 0 for the same cells. ε < 0:
+  0.215, 0.100, 0, 0.
+- ε above +2σ: 0.31, 0.52, 0.98, 1.00; with the ensemble scatter of ε in
+  place of the bootstrap error: 0.09, 0.17, 0.74, 1.00.
+- With the ensemble scatter, ε is positive at 2σ in about 90% of surveys at
+  200 km × 1 yr (0.89), 150 km × 2 yr (0.90) and 250 km × 182 d (0.86).
+- Width of (ε − mean)/ε_err per cell: 2.0–2.7 at 100 d, 1.3–1.9 at 2–5 yr,
+  with no trend in L. The 700 and 1000 km cells rest on one box each.
+
+**Learned.**
+
+- Per-bin significance tests against σ_boot produce frequent spurious
+  negatives; an integrated statistic almost never does.
+- Establishing the sign needs far less than the joint criteria (roughly
+  200–300 km and a year or less, against 500 km × 2 yr).
+- The bootstrap error on ε is too small by about the same factor as the
+  per-bin σ_boot.
+
+**Not done.** No integrated statistic over 5–150 km, no bootstrap of the
+most negative bin, no run-length test: these need the curves or resamples
+on `profx`.
+
+**Next.** Waiting on questions 26–30 in Q&A/Non-negativity. Questions 22–25
+in Q&A/Coding are also still open, and coding prompt 5 (figures) has not
+been run.
+
+### 2026-12-06 (Planning prompt 8 — an error for the integrated statistic; prototype on the laptop)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Answers read** (26–30, in Q&A/Non-negativity; the prompt says
+Q&A/Planning): the target is the sign of the cascade from `duL3_c` over
+15–70 km; an error built for that statistic, with no calibrated factor; 95%
+and 99% confidence intervals; the place of the test in the joint fraction is
+deferred.
+
+**Code.** New `Analysis/py/qg_howbig_epserr.py` (no existing module changed).
+Outputs in `Analysis/Outputs/`: `qg_howbig_epserr.log`,
+`qg_howbig_epserr_table.csv`, `qg_howbig_epserr_proto.csv`,
+`qg_howbig_epserr_proto_real.csv`.
+- Part A reads the realization table (21 364 rows): per (L, T), the
+  between-box fraction of the variance of ε (one-way ANOVA), the pull width
+  about each box's own mean, and the correlation of ε between consecutive
+  windows.
+- Part B reads the 22 multi-box 5-yr region files in `Analysis/Output/`
+  (nine 100 km, nine 200 km, four 300 km; the single 500 km box is skipped)
+  and, for T = 100, 182, 365 d, computes ε with seven candidate errors:
+  block bootstrap with 10-, 25-, 50-day blocks (normal interval); batch
+  means with 25- and 50-day batches (Student-t); an integral-time-scale
+  error on the linearized daily series (Student-t, and normal for
+  comparison).
+
+**Learned.**
+- The variance of ε is within boxes and within windows: between-box
+  fraction 0.00–0.04 at T ≤ 1 yr; consecutive windows uncorrelated. No
+  spatial resampling is needed.
+- The 10-day block bootstrap's 95% interval covers 0.69–0.78 at 100–182 d
+  (99%: 0.81–0.84). Longer blocks do not repair it.
+- Batch means (25 d) with a t interval covers 0.90–0.96 at 95% and
+  0.96–1.00 at 99%; the tau error with t covers 0.88–0.95 and 0.96–0.98.
+- Spurious negatives with batch25 at 95%: 0.6% at 100 km × 100 d, none
+  elsewhere.
+- Sign established at 95% (batch25): 0.31 (200 km × 100 d), 0.65
+  (300 km × 100 d), 0.68 (200 km × 182 d), 0.98 (300 km × 182 d), 0.93
+  (200 km × 1 yr), 1.00 (300 km × 1 yr). At 99%: 0.08, 0.24, 0.33, 0.80,
+  0.80, 1.00.
+
+**Not checked.** Only 5 yr and central boxes (N = 20–162 per cell); only
+two batch lengths; the effect of centring each batch on its own means is
+not isolated; L = 150, 250 and ≥ 400 km are not covered. The lag-1
+correlations at T ≥ 1 yr are negative (−0.1 to −0.4), which is the size of
+the bias expected from removing each box's mean over 4–14 windows; I did
+not correct for it.
+
+**Next.** Questions 31–35 in Q&A/Non-negativity (Round 2). Then a coding
+prompt 6 for `profx`. Questions 22–25 in Q&A/Coding are still open.
+
+### 2026-12-06 (Planning prompt 9 — batch means and batch length explained; batch-length scan)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Answers found** (Q&A/Non-negativity, Round 2): 31 consider both ε and the
+plain mean; 32 batch means; 34 one-sided; 35 P_min = 0.90 and write a coding
+prompt for Opus 5.5 on `profx`. Question 33 (batch length) is unanswered,
+as the prompt intends.
+
+**Wrote** Round 3 in Q&A/Non-negativity: the method step by step, one survey
+written out, the decision rule with one-sided limits, the trade-off that
+the batch length controls, what the method assumes, and how it differs from
+the bootstrap.
+
+**Code.** New `Analysis/py/qg_howbig_batch_demo.py` (imports `box_size` from
+`qg_howbig_epserr.py`; no existing module changed). Outputs:
+`Analysis/Outputs/qg_howbig_batch_demo.log`, `qg_howbig_batch_scan.csv`.
+Part 1 prints the worked example (200 km box at (400, 400) km, days
+7062–7161, m = 25 d). Part 2 scans m = 10, 15, 20, 25, 35, 50 d for
+L = 100, 200, 300 km and T = 100, 182, 365 d.
+
+**Learned.**
+- Worked example: batch ε = 0.56, 0.72, 2.48, 4.01 × 10⁻¹⁰ m² s⁻³; survey
+  ε = 1.90; σ = 0.82; 95% one-sided lower limit −0.02 (t = 2.35), against
+  +0.56 with the normal multiplier.
+- Correlation of ε between consecutive batches falls to about zero at
+  20–35 d and is higher in larger boxes (at m = 25 d: −0.06, 0.08, 0.17 for
+  100, 200, 300 km).
+- One-sided 95% coverage: 0.85–0.92 at m = 10 d, 0.90–0.98 from m = 20–25 d
+  (cells at T ≤ 182 d and L ≥ 200 km).
+- Sign established at 95% with m = 25 d: 0.50 (200 km × 100 d), 0.90
+  (300 km × 100 d), 0.86 (200 km × 182 d), 0.98 (300 km × 182 d), 1.00
+  (200 and 300 km × 1 yr). At 99%: 0.14, 0.36, 0.47, 0.93, 0.91, 1.00.
+- Batch-mean ε against survey ε: ratio of means 0.94–1.02.
+
+**Not checked.** Boxes other than 100, 200, 300 km; more than 5 yr; the
+plain mean of `duL3_c` (answer 31) is not yet computed anywhere. In the
+scan, leftover days are dropped (at T = 100 d, m = 35 d uses only 70 days).
+
+**Next.** Question 36 (batch length), then coding prompt 6. Questions 22–25
+in Q&A/Coding are still open.
+
+### 2026-12-07 (Planning prompt 10 — wrote coding prompt 6; order of execution)
+
+Model: Claude Fable 5.2. Machine: laptop. No code written or run.
+
+**Answer read.** 36: nominal batch length 25 d, K = floor(T/25) equal
+batches, scan on all box sizes as the check; JXP intends to run the coding
+on the laptop.
+
+**Wrote coding prompt 6** (Prompts/Coding, after prompt 5): a new module
+`qg_howbig_sign.py` that computes, for every Level-1 realization, the two
+integrated statistics over 15–70 km (`eps` and the plain mean of `duL3_c`),
+their batch-means standard errors for m = 15, 20, 25, 35, 50 d, the
+one-sided Student-t test at 95% and 99%, the outcome rates and coverage per
+(L, T), the correlation between consecutive batches, and the minimum
+designs for P = 0.68, 0.90, 0.95. It saves measurements without the
+confidence level baked in, carries the bootstrap for comparison, includes
+five checks (among them the worked example of Round 3 to the printed
+digits), and leaves criterion 3 and the joint pass fraction untouched.
+
+**Found.** The Level-0 files are not on the laptop (`$OS_DATA/QG/BoxSF/`
+does not exist here), so prompt 6 cannot produce results on the laptop
+until they are copied (2.5 GB without `chunks/`). Prompt 6 is written to
+run on either machine and to stop cleanly if the files are missing.
+
+**Order given to JXP** (Q&A/Non-negativity, after answer 36): copy Level 0
+to the laptop or sync the repository to `profx`; coding prompt 6; decisions
+on answer 30 and questions 22–25; a planning prompt to revise coding
+prompt 5; coding prompt 5.
+
+**Not done.** Prompt 5 is unchanged; it will need a sign figure and
+possibly a changed pass figure once answer 30 is settled.
