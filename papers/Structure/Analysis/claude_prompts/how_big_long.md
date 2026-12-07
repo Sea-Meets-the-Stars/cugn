@@ -1272,6 +1272,271 @@ with 12 processes); if you choose it, it comes before step 2, and Level 1
 and Level 2 (`python qg_howbig.py realize`, then `level2`; about 80 s) are
 rebuilt after it.
 
+#### Round 4: results (Claude, 2026-12-07, Coding prompt 6)
+
+*Code: `Analysis/py/qg_howbig_sign.py` (`python qg_howbig_sign.py all`, 16 s
+on `profx`). Log: `Analysis/Outputs/qg_howbig_sign.log`. Tables in
+`Analysis/Outputs/`: `qg_howbig_sign_realizations.{parquet,csv}`,
+`qg_howbig_sign_rates.csv`, `qg_howbig_sign_batchcorr.csv`,
+`qg_howbig_sign_mindesign.csv`, and a diagnostic, `qg_howbig_sign_longbatch.csv`.
+Sample: all 21 364 Level-1 realizations (every tile, every non-overlapping
+window over 14.7 yr). Settings: one-sided intervals, m = 25 d unless stated.
+The truth is positive at every r in 15–70 km, so every "negative" outcome
+is spurious. This is a separate metric. It is reported beside the original
+joint pass fraction (Q&A/Results) and is never combined with it.*
+
+**The checks passed.**
+
+1. *Worked example* (region file, days 7062–7161): batch ε = 5.604e-11,
+   7.178e-11, 2.475e-10 and 4.012e-10. Survey ε = 1.897e-10, se =
+   8.153e-11, lower limits −2.148e-12 (95%) and −1.805e-10 (99%). Both
+   outcomes are indeterminate, as printed in Round 3.
+2. *The same box from Level 0* (200 km tile at (400, 400) km, box 12):
+   the same numbers. The largest relative difference from the region file
+   is 4e-16.
+3. *Level-1 identity:* survey ε equals the Level-1 `eps` in all 21 364
+   realizations, over the same days, with a largest relative difference of
+   0 (bit-identical).
+4. *Loop against vector:* (200 km, 365 d) and (100 km, 100 d), all five m:
+   the largest relative difference is 7.5e-12 for ε and 1.0e-11 for
+   `mean3`. Both come from batch values near zero.
+5. *Prototype* (L = 100–300 km, T = 100–365 d, all m, both levels;
+   positive, negative and coverage): 3 of 270 differences exceed 2 binomial
+   σ and none exceeds 3 σ. They agree within the binomial scatter. The
+   prototype table was missing on `profx`, so I recreated it by running
+   `qg_howbig_batch_demo.py` there; its worked example came out unchanged.
+
+**Positive fraction** (sign established), ε, m = 25 d [Wilson 68%] (N):
+
+| L (km) | 100 d | 182 d | 1 yr | 2 yr | 3 yr | 5 yr |
+|---:|:--|:--|:--|:--|:--|:--|
+| *95%* | | | | | | |
+| 100 | 0.17 [0.16–0.17] (5300) | 0.27 (2900) | 0.44 (1400) | 0.68 (700) | 0.81 (400) | 0.94 [0.92–0.95] (200) |
+| 150 | 0.29 [0.28–0.30] (1908) | 0.51 (1044) | 0.76 (504) | 0.97 [0.96–0.98] (252) | 1.00 | 1.00 |
+| 200 | 0.48 [0.47–0.50] (1325) | 0.81 (725) | 0.97 [0.96–0.98] (350) | 1.00 | 1.00 | 1.00 |
+| 250 | 0.73 [0.71–0.74] (848) | 0.96 [0.95–0.97] (464) | 1.00 | 1.00 | 1.00 | 1.00 |
+| 300 | 0.89 [0.87–0.90] (477) | 1.00 (261) | 1.00 | 1.00 | 1.00 | 1.00 |
+| 400 | 1.00 [0.99–1.00] (212) | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| 500–1000 | 1.00 (212, 53) | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| *99%* | | | | | | |
+| 100 | 0.03 (5300) | 0.07 | 0.18 | 0.39 | 0.57 | 0.82 [0.80–0.85] (200) |
+| 150 | 0.06 | 0.18 | 0.46 | 0.82 | 0.97 [0.95–0.98] (144) | 1.00 |
+| 200 | 0.15 | 0.40 | 0.85 [0.83–0.86] (350) | 0.99 (175) | 1.00 | 1.00 |
+| 250 | 0.26 | 0.73 | 0.99 (224) | 1.00 | 1.00 | 1.00 |
+| 300 | 0.44 | 0.92 [0.91–0.94] (261) | 1.00 | 1.00 | 1.00 | 1.00 |
+| 400 | 0.78 [0.75–0.81] (212) | 1.00 (116) | 1.00 | 1.00 | 1.00 | 1.00 |
+| 500 | 0.97 [0.95–0.98] (212) | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| 700, 1000 | 1.00 [0.98–1.00] (53) | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+**Negative fraction** (spurious negative reported). It is non-zero only for
+small boxes and short surveys, and always below 1.5%:
+
+| cell | 95% batch | 99% batch | 95% bootstrap | 99% bootstrap |
+|---|---|---|---|---|
+| 100 km × 100 d | 0.014 [0.013–0.016] | 0.0025 | 0.045 | 0.021 |
+| 100 km × 182 d | 0.010 | 0.0034 | 0.019 | 0.009 |
+| 100 km × 1 yr | 0.005 | 0.0007 | 0.006 | 0.001 |
+| 150 km × 100 d | 0.004 | 0.0005 | 0.019 | 0.008 |
+| 150 km × 182 d | 0.001 | 0 | 0.005 | 0 |
+| 200 km × 100 d | 0.0008 | 0 | 0.0045 | 0.0015 |
+| all other cells | 0 | 0 | 0 (≤ 0.004) | 0 |
+
+With batch means, no survey of 250 km or larger reported a negative
+cascade: 3 815 surveys at L ≥ 250 km, at each m and level. The largest 68% upper bound
+among cells with zero negatives is 0.019 (N = 53).
+
+**Bootstrap beside batch means** (ε, positive fraction; the bootstrap uses
+the Level-1 `eps_err` with the normal one-sided multiplier):
+
+| cell | batch 95% | bootstrap 95% | batch 99% | bootstrap 99% | batch coverage 95% | bootstrap coverage 95% |
+|---|---|---|---|---|---|---|
+| 100 km × 100 d | 0.17 | 0.40 | 0.03 | 0.24 | 0.97 | 0.88 |
+| 150 km × 100 d | 0.29 | 0.62 | 0.06 | 0.44 | 0.96 | 0.86 |
+| 200 km × 100 d | 0.48 | 0.84 | 0.15 | 0.72 | 0.96 | 0.85 |
+| 200 km × 182 d | 0.81 | 0.94 | 0.40 | 0.86 | 0.95 | 0.87 |
+| 250 km × 100 d | 0.73 | 0.95 | 0.26 | 0.90 | 0.95 | 0.84 |
+| 300 km × 100 d | 0.89 | 0.99 | 0.44 | 0.97 | 0.95 | 0.82 |
+| 400 km × 100 d | 1.00 | 1.00 | 0.78 | 1.00 | 0.95 | 0.81 |
+
+- The bootstrap's "95%" limit covers only 0.77–0.88 of surveys at 100 d,
+  and as few as 0.62 elsewhere. Its "99%" limit covers as few as 0.75.
+  Only cells with N ≤ 7 reach 1.00.
+- It reports a positive cascade far more often than it should, and
+  spurious negatives about three times as often as batch means.
+- Its se is 0.37–0.78 of the true scatter, against 0.49–0.99 for batch
+  means (0.60–0.69 at T = 100 d). Both ranges leave out the N = 2 cells.
+  See `se_ratio` in the rates table.
+
+**How big and how long to establish the sign** (the first grid T at which
+the positive fraction reaches 0.90 = `P_min`; ε, m = 25 d). The original
+joint criteria of Q&A/Results are shown beside it, as a separate metric:
+
+| L | original joint criteria (P = 0.90) | sign, 95% | sign, 99% | bootstrap, 95% (for reference) |
+|---:|---|---|---|---|
+| 100 km | never (geometry) | 5 yr (0.94 [0.92–0.95], N = 200) | not within 5 yr (0.82 at 5 yr) | 5 yr |
+| 150 km | not within 5 yr | 2 yr (0.97 [0.96–0.98], N = 252) | 3 yr (0.97, N = 144) | 2 yr |
+| 200 km | not within 5 yr | 1 yr (0.97 [0.96–0.98], N = 350) | 2 yr (0.99, N = 175) | 182 d |
+| 250 km | not within 5 yr | 182 d (0.96 [0.95–0.97], N = 464) | 1 yr (0.99, N = 224) | 100 d |
+| 300 km | not within 5 yr | 182 d (1.00, N = 261); at 100 d 0.89 [0.87–0.90] | 182 d (0.92 [0.91–0.94], N = 261) | 100 d |
+| 400 km | 3 yr | 100 d (1.00, N = 212) | 182 d (1.00, N = 116); at 100 d 0.78 | 100 d |
+| 500 km | 2 yr | 100 d (1.00, N = 212) | 100 d (0.97 [0.95–0.98], N = 212) | 100 d |
+| 700 km | 182 d | 100 d (1.00, N = 53) | 100 d (1.00, N = 53) | 100 d |
+| 1000 km | 100 d | 100 d (1.00, N = 53) | 100 d (1.00, N = 53) | 100 d |
+
+- **Answer.** With full sampling, the sign of the cascade over 15–70 km is
+  established at 95% one-sided confidence in at least 90% of surveys by:
+  - a 300 km box observed for 6 months (or, just short of the target, for
+    100 days: 0.89);
+  - a 250 km box for 6 months, a 200 km box for 1 year, or a 150 km box
+    for 2 years;
+  - a 400 km box or larger in 100 days.
+
+  At 99% each threshold roughly doubles in T: 300–400 km for 6 months,
+  250 km for 1 yr, 200 km for 2 yr, 150 km for 3 yr.
+- **The sign is much easier than the shape.** The original joint criteria
+  need about 500 km × 2 yr or 700 km × 6 months. For the sign, the box
+  side is roughly halved at the same T, or the time cut by a factor of 4–10
+  at the same L.
+- **The paper's Figure-8 survey** (100 km, 100 d) establishes the sign at
+  95% in 17% of cases [0.16–0.17] and at 99% in 3%. It reports a negative
+  in 1.4% at 95% (0.25% at 99%). The other 82% at 95% (97% at 99%) are
+  indeterminate. A single such survey is expected to be indeterminate.
+  It is rarely misleading about the sign, as long as an honest error is
+  used. With the bootstrap error it would claim a positive 40% of the
+  time and a negative 4.5% of the time.
+- **How well determined.** Every 0.90 threshold for L ≤ 500 km rests on
+  N ≥ 116 and clears 0.90 at its Wilson lower bound (columns `T_min` and
+  `T_min_conservative` of `qg_howbig_sign_mindesign.csv` agree), except
+  300 km × 100 d at 95%, which is borderline (0.89 [0.87–0.90]). The grid
+  in T is coarse (factors of 2), so each T is "within a factor of 2". At
+  700 and 1000 km, 1.00 rests on 53 windows of one box (68% lower bound
+  0.98).
+
+**Batch length: is 25 days long enough?**
+
+- *Correlation between consecutive 25-day batches* (ε; `mean3` is within
+  0.02). It rises with L, and none exceeds 0.3:
+
+  | L (km) | 100 | 150 | 200 | 250 | 300 | 400 | 500 | 700 | 1000 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | m = 25 d | 0.08 | 0.12 | 0.17 | 0.18 | 0.26 | 0.27 | 0.27 | 0.29 | 0.28 |
+  | m = 50 d | 0.01 | 0.02 | 0.04 | 0.05 | 0.10 | 0.14 | 0.15 | 0.11 | 0.17 |
+  | m = 75 d | −0.01 | 0.04 | −0.01 | 0.05 | 0.08 | 0.08 | 0.11 | 0.06 | 0.13 |
+
+  (±0.007 at 100 km to ±0.07 at 700–1000 km, from 1/√pairs.) The
+  prototype's 0.17 at 300 km is now 0.26 over 14.7 yr with all tiles.
+  - For `mean3` at 1000 km the value is 0.30, which is "about 0.3".
+  - A correlation below about 0.1 needs m ≈ 35 d at 200 km, 50 d at
+    250–300 km, and 75 d or more at 400–1000 km.
+- *Coverage at m = 25 d, where the designs are decided* (T ≤ 182 d). For
+  ε it is within 2 binomial σ of nominal, or above it, in every cell at
+  both levels: 0.90–0.97 at 95% and 0.97–1.00 at 99%. Two `mean3` cells
+  fall short:
+  - 400 km × 182 d at 99%: 0.966, z = −2.7;
+  - 1000 km × 182 d at 95%: 0.86 with N = 29, z = −2.2.
+
+  Shorter batches fail first: at m = 15 d the 95% coverage drops to
+  0.87–0.92 for L ≥ 250 km at 100–182 d.
+- *Coverage at m = 25 d for long surveys* falls short by more than 2σ in
+  these ε cells:
+  - 300 km × 5 yr at 95%: 0.78, N = 18;
+  - 400 km × 1 yr at 99%: 0.93, N = 56;
+  - 400 km × 3 yr: 0.81, N = 16;
+  - 400 km × 5 yr: 0.75, N = 8;
+  - 500 km × 1 yr at 99%: 0.95;
+  - 500 km × 3 yr: 0.81, N = 16;
+  - 1000 km × 1 yr: 0.71 at 95% and 0.86 at 99%, N = 14;
+  - 100 km × 5 yr at 99%: 0.975, N = 200.
+
+  The diagnostic (`coverage_diagnostic`, `qg_howbig_sign_longbatch.csv`)
+  separates two causes:
+  - *Differences between boxes.* About each box's own mean, the coverage
+    at m = 25 d recovers to 0.94 for 300 km × 5 yr, 400 km × 3 yr and
+    500 km × 3 yr. At T ≥ 2 yr, 7–44% of the variance of ε lies between
+    tiles of the same size (`f_between`), against 0–3% at T ≤ 1 yr (as in
+    Round 2). Over several years, different places have measurably
+    different fluxes (the model's zonal jets are the likely cause; not
+    checked). No error computed inside one survey can see this. It is a
+    statement about which place was surveyed, not a fault of the batches.
+  - *Memory longer than 25 d.* The 1000 km box is a single box, so the
+    first cause cannot apply. There the coverage at 1 yr rises from 0.71
+    (m = 25 d) to 0.86 (m = 100 d) at 95%. The 400–500 km × 1 yr cells at
+    99% rise from 0.93–0.95 to 0.98 with m = 50 d.
+- *This changes no design.* Every cell where the coverage is short has a
+  positive fraction of 1.00 at every m. The median signal-to-noise ε/se is
+  8–27 at L ≥ 400 km, so an se too small by up to 2× does not move the
+  outcome.
+- *Longer batches cost power where it matters.* At T = 100 d, m = 35 or
+  50 d gives K = 2 (t = 6.3 at 95%). The positive fraction then falls from
+  0.89 to 0.37 at 300 km and from 1.00 to 0.54 at 400 km. **m = 25 d is
+  the right default for the designs.** For long surveys of large boxes,
+  a longer m (50–75 d) would give an honest error bar. I have not changed
+  the default (question 37).
+- *Where 99% coverage cannot be tested.* A deficit of 0.02 at 2σ needs
+  N ≳ 100. Cells with N < 100 are: 150 km × 5 yr, 200 km × 5 yr,
+  250 km × ≥ 3 yr, 300 km × ≥ 2 yr, 400–500 km × ≥ 1 yr, and 700–1000 km at
+  every T. There a coverage of 1.00 means only "no miss in N".
+
+**`eps` against `mean3`.**
+
+- The two statistics agree closely:
+  - they give the same outcome in 97–100% of surveys;
+  - the correlation of their signal-to-noise ratios x/se is 0.95–1.00;
+  - their batch correlations and coverages are within 0.02.
+- `mean3` is slightly more powerful. Its median x/se is about 5% higher.
+  It establishes the sign where ε does not in 1–3% of surveys at
+  L ≤ 300 km; the reverse happens in ≤ 0.1%. This moves one 95% threshold:
+  300 km reaches 0.90 at 100 d with `mean3` (0.91) but not with ε (0.89).
+- The spurious negative rates are the same within their errors.
+- So the choice between them is one of presentation. ε is the number the
+  paper quotes and has physical units of flux. `mean3` needs no assumed
+  shape.
+
+**Caveats.**
+
+- *Few realizations at large L and long T:* N = 2–16 for 700–1000 km at
+  T ≥ 1 yr and for 400–500 km at T ≥ 3 yr. The 700 and 1000 km sets are
+  one box each, so their scatter is temporal only.
+- *Realizations are not independent.* Adjacent tiles share eddies, and
+  the windows of a box share its history. The Wilson intervals are lower
+  limits on the uncertainty.
+- *Coverage is judged against the cell mean of the same realizations.*
+  This is not an external truth. With small N that reference is itself
+  noisy.
+- *The test answers "is the cascade inverse over 15–70 km".* It does not
+  answer "is the third moment positive out to 150 km" (answer 26).
+- *Idealized:* full sampling of the upper-layer velocity, with no
+  instrument noise and no gliders (Step 5 deferred). With gliders, each
+  batch must also hold enough pairs, and m must be chosen without an
+  ensemble.
+
+**Questions for JXP**
+
+37. **Batch length for large boxes.** At m = 25 d the consecutive-batch
+    correlation reaches 0.26–0.29 for L ≥ 300 km (below the 0.3 flag). In
+    long surveys of large boxes the coverage is short, partly from memory
+    longer than 25 d. No design changes. Keep m = 25 d everywhere
+    (default), or use a longer m (50–75 d) when T ≥ 1 yr and L ≥ 300 km,
+    for honest error bars in those cells? The second makes m depend on
+    the survey, which an observer would also have to do.
+
+38. **Which statistic leads in the paper?** ε (default: the paper's
+    number, with physical units) or `mean3` (about 5% more signal, no
+    assumed shape)? They agree in 97–100% of surveys.
+
+39. **The paper's error bars on ε.** The bootstrap's "95%" covers
+    0.79–0.88 at 100 d. Batch means with a t interval covers 0.91–0.97.
+    Should the paper's quoted ε uncertainties (Figure 8, the glider
+    results) be recomputed with batch means? This extends answer 23 from
+    a remark to a change. Default: no action until you decide.
+
+40. **Differences between boxes over years.** At T ≥ 2 yr, 7–44% of the
+    variance of ε lies between tiles. This is probably the jets. Worth a
+    sentence in the paper, or a check against the zonal-mean flow
+    (`qg_ensemble.zonal_mean_u`)? Default: no action.
+
+Coding prompt 5 (figures) can now run: all three group-B tables exist.
+
 
 ### Coding
 
@@ -2708,3 +2973,71 @@ both on `profx`, after syncing the repository there.
 Q&A/Results. The paper remark of answer 23 is left to the Overleaf TODO.
 
 **Next.** JXP runs coding prompts 6 and 5 on `profx` with Opus 5.5.
+
+### 2026-12-07 (Coding prompt 6 — sign of the cascade: batch-means test)
+
+Model: Claude Opus 5.5. Machine: `profx` (`ocean14`; shared, load 6–8
+during the run).
+
+**Answers read.** No new answers since Planning prompt 11. Questions 22–36
+are all answered. Question 33 was superseded by 36, and question 30 by the
+decision to keep the sign test separate.
+
+**Code.** New `Analysis/py/qg_howbig_sign.py`. It imports from `qg_howbig`
+(`load_level0`, `BOX_LABELS`, `WINDOWS`, `wilson`, `load_table`, ...),
+from `qg_ensemble` (`centered_s3`, `fit_eflux`, `make_windows`, `RFIT`, ...)
+and from `qg_howbig_batch_demo` (`batch_eps`, the looped reference). No
+existing module was changed. Command-line modes: `all`, `checks`, `table`,
+`rates`, `corr`, `diag`.
+- *Vectorization.* The batches are formed with `np.add.reduceat` over all
+  boxes at once, on the 11 fit bins only.
+- *Batch correlation.* `batch_corr_table` uses m = 10–100 d, wider than the
+  test's 15–50 d, to show where the correlation falls off.
+- *Additions beyond the prompt:* `coverage_diagnostic`, which reruns the
+  test with m up to 100 d for L ≥ 300 km and computes the coverage about
+  each box's own mean, and `stat_agreement` (ε against `mean3`).
+
+**Outputs** (`Analysis/Outputs/`):
+- `qg_howbig_sign_realizations.{parquet,csv}`: 106 820 rows = 21 364 × 5 m.
+- `qg_howbig_sign_rates.csv`: 1 188 rows, including the bootstrap rows.
+- `qg_howbig_sign_batchcorr.csv`, `qg_howbig_sign_mindesign.csv` and
+  `qg_howbig_sign_longbatch.csv`.
+- `qg_howbig_sign.log`, the full log of `all`.
+- `qg_howbig_batch_scan.csv`, recreated on `profx` by running
+  `qg_howbig_batch_demo.py` (it was missing here); the worked example came
+  out identical.
+
+**Checks** (all passed; details in Round 4):
+1. The worked example matches to the printed digits.
+2. The same survey from the Level-0 tile matches the region file to 4e-16.
+3. Level-1 identity: 21 364 of 21 364 realizations, max relative
+   difference 0.
+4. Loop against vector: ≤ 1.0e-11.
+5. Prototype: 3 of 270 differences exceed 2σ, none exceeds 3σ.
+
+**Run time.** 16 s wall for `all`, with a peak memory of 1.2 GB. The table
+takes 5.5 s, the loop check 4 s, and the diagnostic about 4 s.
+
+**Learned** (Round 4 of Q&A/Non-negativity):
+- *Sign at 95%, P = 0.90:* 300 km × 182 d, 250 km × 182 d, 200 km × 1 yr,
+  150 km × 2 yr, 100 km × 5 yr, and ≥ 400 km in 100 d. At 99%, roughly
+  twice the time.
+- *Spurious negatives:* ≤ 1.4%, and only for L ≤ 200 km at T ≤ 1 yr.
+- *Bootstrap:* it covers 0.77–0.88 at "95%" for 100-d surveys and overstates the positive
+  fraction (0.40 against 0.17 at 100 km × 100 d).
+- *Batch correlation at m = 25 d:* 0.08 at 100 km, rising to 0.26–0.29 at
+  L ≥ 300 km.
+- *Coverage at m = 25 d:* it holds for T ≤ 182 d. It is short for long
+  surveys of large boxes, mostly because tiles differ over years (7–44% of
+  the variance at T ≥ 2 yr); in the single 1000 km box, memory longer than
+  25 d is the cause. No design changes.
+- *ε against `mean3`:* same outcome in 97–100% of surveys; `mean3` has
+  about 5% more signal.
+
+**Did not differ from the prompt**, except for these additions: the
+diagnostic, `stat_agreement`, and the longer m in the correlation table.
+Nothing in `qg_howbig.py`, `evaluate`, the tolerances, Q&A/Results or any
+earlier output was changed.
+
+**Next.** Questions 37–40 (Q&A/Non-negativity, Round 4); coding prompt 5
+(figures), which can run now.
