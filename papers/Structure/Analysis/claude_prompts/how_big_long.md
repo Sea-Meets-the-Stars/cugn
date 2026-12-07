@@ -3045,3 +3045,96 @@ earlier output was changed.
 
 **Next.** Questions 37–40 (Q&A/Non-negativity, Round 4); coding prompt 5
 (figures), which can run now.
+
+### 2026-12-07 (Coding prompt 5 — figures)
+
+Model: Claude Opus 5.5. Machine: `profx` (`ocean14`).
+
+**Answers read** (Q&A/Non-negativity, Round 4):
+- 37: keep m = 25 d.
+- 38: present both statistics, but lead with `mean3`.
+- 39: no batch means for Figure 8.
+- 40: no action.
+
+Answer 38 is applied to the group-B figures, and it is a change from the
+prompt's text:
+- *`fig_howbig_sign.png`:* `mean3` is in the top row.
+- *`fig_howbig_sign_batch.png`:* now shows `mean3`. The `eps` version the
+  prompt asked for is `fig_howbig_sign_batch_eps.png`.
+- *`fig_howbig_design.png`:* draws the sign test for `mean3` (solid) and
+  `eps` (dotted) at both levels.
+
+**Code.** New `Analysis/py/figs_howbig.py`. It reads only the saved tables
+in `Analysis/Outputs/`, the Level-1 curves and `truth_curve()`. It has one
+function per figure and a driver: `python figs_howbig.py [all | ensemble |
+pass | peak | scaling | sign | sign_batch | sign_batch_eps | design]`. All
+eight figures take 8 s. No existing module or table was changed. Group B
+is skipped with a message if prompt 6's tables are missing.
+- *Scaling fit.* The fit exponents are not stored in
+  `qg_howbig_scaling.csv`, so `scaling_fits()` recovers τ from that table,
+  as (L/L_d)² T / N_eff = 31.1 d. It then calls `qg_howbig.scaling` with
+  the Level-1 table and `qg_howbig_sigma.csv`. The recomputed σ_ens/A_truth
+  matches the saved table to 8e-15.
+- *0.90 contours.* These are drawn along cell edges, not interpolated, so
+  they never cross the printed numbers.
+
+**Figures** (`Analysis/Figures_new/`):
+- *`fig_howbig_ensemble.png`:* ⟨δu_L³⟩_c against r up to 250 km, for
+  L = 100, 200, 300, 500 km and T = 100 d, 1 yr, 5 yr. It shows up to 100
+  realizations (seed 2026), the 16–84% band, the median and the truth, with
+  92 km, 150 km and 15–70 km marked. Small boxes are noisy far beyond the
+  fit range, and the 100 km curves end near 137 km.
+- *`fig_howbig_pass.png`:* the joint pass fraction of the original
+  criteria in the (L, T) plane, with N and the 0.90 boundary, plus a panel
+  for each of c1, c2 and c3.
+- *`fig_howbig_peak.png`:* r_peak and A_peak/A_truth (median, 16–84%)
+  against T for each L, with the c1 and c2 tolerance bands. Peak location
+  converges quickly; amplitude is biased high below 300 km.
+- *`fig_howbig_scaling.png`:* (a) the area form misfits (χ²_r = 24): it
+  overpredicts the scatter at large L. (b) The fitted form
+  N_eff = (L/L_d)^3.17 T/τ collapses all cells
+  (s = 7.30 N_eff^−0.50, χ²_r = 0.8, α = −1.58 ± 0.02, β = −0.50 ± 0.01).
+- *`fig_howbig_sign.png`:* the fraction with the sign established
+  (m = 25 d). Rows: `mean3`, then ε; columns: 95% and 99%. It shows N in
+  each cell, the batch-means 0.90 boundary in red, and the bootstrap 0.90
+  boundary dashed on the ε panels (offset slightly to stay visible).
+  Cells with spurious negatives are outlined, with the value printed.
+- *`fig_howbig_sign_batch.png`* (`mean3`) and
+  *`fig_howbig_sign_batch_eps.png`*: (a) the consecutive-batch correlation
+  against m = 10–100 d, one line per L. (b–e) The one-sided coverage at
+  95% and 99% for T = 100 d and 182 d against m, with the actual K and
+  Wilson 68% bars. They show 25 d as the shortest batch whose coverage
+  holds at short T.
+- *`fig_howbig_design.png`:* the smallest T reaching P = 0.90 against L,
+  on log axes. Lines: the original joint criteria, and the sign test at
+  95% and 99% (`mean3` solid, ε dotted). Arrows mark designs not reached
+  within 5 yr, and a star marks the Figure 8 survey.
+
+**Fixes after looking at the figures:**
+- the 0.90 contours now follow cell edges, so they no longer cut through
+  the text;
+- the bottom titles of the pass figure no longer overlap;
+- the r_peak legend showed the wrong handles;
+- the legends no longer sit over the data in the peak and design figures;
+- the batch figure was split into four coverage panels;
+- the design-figure labels no longer collide.
+
+**Numbers checked against Q&A/Results and Round 4.** All agree, with two
+points to note:
+- *The fitted exponent.* `fig_howbig_scaling.png` gives p = α/β = 3.17;
+  Q&A/Results quotes 3.16 (= −2α, with β taken as −1/2). Same fit,
+  different rounding of β.
+- *Rounding at 0.90.* Three single-criterion cells print as "0.90" but sit
+  outside the boundary, or just inside it:
+  - c1 at 500 km × 182 d is 0.897 (outside);
+  - c3 at 250 km × 2 yr is 0.902 and at 400 km × 100 d is 0.901 (inside).
+
+  This does not affect the joint fraction.
+
+Everything else agrees: the joint pass table, the original P = 0.90 designs
+(400 km 3 yr, 500 km 2 yr, 700 km 182 d, 1000 km 100 d), the sign
+thresholds and negative fractions of Round 4, the bootstrap 0.90 cells, and
+the batch correlations (0.26–0.30 at L ≥ 300 km, m = 25 d).
+
+**Next.** The finite-glider analysis (Step 5), when you are ready to plan
+it.
