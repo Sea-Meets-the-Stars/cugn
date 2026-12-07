@@ -108,6 +108,12 @@ coding prompt 6.  Then let me know the order in which to execute the coding prom
 and when I should execute any of these on `profx`.
 Use Fable. Log your work.
 
+11. I have answered the Coding questions.  As for the joint pass fraction, I wish
+to consider the Non-negativity metric separate from the original metrics.
+Please revise coding prompt 5 accordingly.
+I will then run both 5 and 6 on `profx`, in reverse order.
+Use Fable. Log your work.
+
 ### Coding
 
 Before any prompt below: read this whole file, in particular the plan, both
@@ -360,29 +366,84 @@ easy to pass when σ is large), and questions for JXP. State numbers with
 their uncertainties and do not claim more than the realization counts
 support. Log your work.
 
-5. **Figures.** Write `Analysis/py/figs_howbig.py` (matplotlib; figures to
-`Analysis/Figures_new/`), reading only saved products:
+5. **Figures.** (Revised 2026-12-07 after answers 22–25 and Planning
+prompt 11; run it *after* prompt 6.) Write `Analysis/py/figs_howbig.py`
+(matplotlib; figures to `Analysis/Figures_new/`), reading only saved
+products: the tables in `Analysis/Outputs/`, the curves in
+`$OS_DATA/QG/BoxSF/realizations/`, and the truth from
+`qg_howbig.truth_curve()`. One function per figure and a command-line
+driver that makes one figure or all of them.
+
+    JXP's decision (Planning prompt 11): the sign test of prompt 6 is a
+    **separate metric**. It does not enter the joint pass fraction, and the
+    three original criteria are not changed. So the figures come in two
+    groups, and no figure may merge the two metrics into one pass fraction.
+    Do not change `evaluate`, the tolerances, or any saved table.
+
+    *Group A: the original metrics* (criteria 1–3; products of prompts 3–4).
     - `fig_howbig_ensemble.png`: the layout of `fig_qg_ensemble.png` panel
       (b) extended to r = 250 km, as a grid of panels (rows: L = 100, 200,
       300, 500 km; columns: T = 100 d, 1 yr, 5 yr), with thin curves for the
-      realizations, the 16–84% band, the median, and the truth in black; mark
-      92 km and 150 km.
-    - `fig_howbig_pass.png`: the joint pass fraction in the (L, T) plane with
-      the number of realizations printed in each cell and the 0.90 contour;
-      a second row of panels for the three criteria separately.
+      realizations (at most about 100 per panel, chosen with a fixed seed),
+      the 16–84% band, the median, and the truth in black; mark 92 km and
+      150 km, and shade the 15–70 km range used by the sign test.
+    - `fig_howbig_pass.png`: the joint pass fraction of the three original
+      criteria in the (L, T) plane (from `qg_howbig_pass.csv`), with the
+      number of realizations printed in each cell and the 0.90 contour; a
+      second row of panels for the three criteria separately. Say "original
+      criteria" in the title or caption text.
     - `fig_howbig_peak.png`: `r_peak` and `A_peak`/`A_truth` (median and
-      16–84%) against T for each L, with the tolerance bands shaded.
-    - `fig_howbig_scaling.png`: the scatter of `A_peak` (or of `duL3_c` at
-      92 km) against N_eff for all (L, T), with the fitted relation.
-Look at each figure after making it and fix anything unreadable. Log your
-work.
+      16–84%) against T for each L, with the tolerance bands shaded
+      (`tol_r` = 15 km, `tol_A` = 0.25: answer 22 keeps the defaults).
+    - `fig_howbig_scaling.png`: **two panels** (answer 24). The scatter of
+      `duL3_c` at 92.5 km (σ_ens/A_truth, from `qg_howbig_sigma.csv`)
+      for all (L, T), coloured by L, against (a) the area form
+      N_eff = (L/L_d)² T/τ as first specified, with the N_eff^(−1/2) line,
+      so that its misfit is visible; and (b) the fitted form
+      N_eff = (L/L_d)^p T/τ with the fitted relation. Take p, τ and the
+      fitted exponents from `qg_howbig_scaling.csv` or by calling
+      `qg_howbig.scaling`; do not type them in. Print the exponents on the
+      panels.
+
+    *Group B: the sign of the cascade* (products of prompt 6:
+    `qg_howbig_sign_rates.csv`, `qg_howbig_sign_batchcorr.csv`,
+    `qg_howbig_sign_mindesign.csv`). If these files are missing, make
+    group A, then stop and report; do not compute them here.
+    - `fig_howbig_sign.png`: the fraction of surveys in which the sign is
+      established (positive outcome, m = 25 d, one-sided) in the (L, T)
+      plane. Columns: 95% and 99%. Rows: `eps` and `mean3`. Print the
+      fraction and N in each cell and draw the 0.90 contour. On the `eps`
+      panels add, as a dashed line, the 0.90 contour of the bootstrap rows,
+      to show how much the 10-day block bootstrap overstates the case. If
+      any cell has a non-zero negative fraction, mark it and print the
+      value.
+    - `fig_howbig_sign_batch.png`: the batch-length diagnostics for `eps`.
+      Panel (a): correlation between consecutive batches against m, one
+      line per L. Panel (b): one-sided 95% coverage against m for
+      T = 100 d and 182 d, one line per L, with the nominal 0.95 marked and
+      binomial error bars; panel (c) the same at 99%. Mark m = 25 d.
+    - `fig_howbig_design.png`: the summary. In the (L, T) plane, with both
+      axes logarithmic, the smallest T at which P reaches 0.90 for each L,
+      as three lines: the original joint criteria (from
+      `qg_howbig_mindesign.csv`), the sign test at 95%, and the sign test
+      at 99% (`eps`, m = 25 d). Where a box size does not reach 0.90 within
+      5 yr, show an upward arrow at 5 yr. Mark the paper's Figure 8 survey
+      (100 km, 100 d). The two metrics appear side by side here but stay
+      separate curves.
+
+    Look at each figure after making it and fix anything unreadable (cell
+    text that overlaps, legends over data, colour scales that hide the
+    0.5–1.0 range). In the log, list each figure with one sentence on what
+    it shows, and report any number in a figure that disagrees with
+    Q&A/Results or with Round 4 of Q&A/Non-negativity. Log your work,
+    including the model and the machine.
 
 6. **Sign of the cascade: batch-means test.** (Written 2026-12-07; run it
 before prompt 5.) Read all three rounds of Q&A/Non-negativity first; answers
 26–36 there are decisions. This prompt builds the test described in Round 3
 and applies it to every realization. It adds to the analysis; it does not
 change criterion 3, `evaluate`, the joint pass fractions or any existing
-output (answer 30 is deferred).
+output: the sign test is a separate metric (JXP, Planning prompt 11).
     - **Machine.** This prompt may run on the laptop or on `profx` (it
       overrides the "Machine" paragraph above). It needs the merged Level-0
       files `$OS_DATA/QG/BoxSF/qg_box_sf_L{L}km.nc` for all nine box sizes
@@ -486,9 +547,10 @@ output (answer 30 is deferred).
       answer to "how big and how long to establish the sign", the batch
       length findings, how `eps` and `mean3` differ, the caveats (few
       realizations at large L and T; tiles and windows are not fully
-      independent), and questions for JXP, among them how this test should
-      enter the joint pass fraction (answer 30). State numbers with their
-      uncertainties.
+      independent), and questions for JXP. The sign test is a separate
+      metric (JXP, Planning prompt 11): report it beside the original
+      joint pass fraction of Q&A/Results, never combined with it. State
+      numbers with their uncertainties.
     - Report the run time. Expected: minutes.
 Log your work, including the model and the machine.
 
@@ -1194,6 +1256,16 @@ stops.
    the curves in `$OS_DATA/QG/BoxSF/realizations/`, so it runs wherever
    those are: the laptop under (a), `profx` under (b).
 
+**Update (2026-12-07, Planning prompt 11).** Steps 3 and 4 are done.
+Your decisions: the sign test stays separate from the original metrics;
+22 defaults kept; 23 a remark in the paper; 24 both panels; 25 current
+counts. Coding prompt 5 is revised accordingly. You will run both on
+`profx`: **prompt 6 first, then prompt 5** (prompt 5 reads the tables that
+prompt 6 writes). Before that, commit and push from the laptop and pull on
+`profx`: prompt 6 imports `qg_howbig_batch_demo.py` and
+`qg_howbig_epserr.py`, and compares with
+`Analysis/Outputs/qg_howbig_batch_scan.csv`; all three were made here.
+
 Nothing here needs a Level-0 rerun. The only item that would is question 25
 (overlapping tiles for more realizations at large L, about 2 h on `profx`
 with 12 processes); if you choose it, it comes before step 2, and Level 1
@@ -1259,6 +1331,7 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     most sensitive to `tol_A` (at 500 km × 1 yr: 0.57, 0.80, 0.95 for
     `tol_A` = 0.15, 0.25, 0.35). Keep `tol_A` = 0.25 and the parabola peak
     (default), or change either?
+>A. Use the default.  Note, however, that we are going to focus less on the peak
 
 23. **σ_boot underestimates the true scatter** (prompt 4). Over the bins
     below 150 km, σ_boot/σ_ens has a median of 0.42–0.71 in the cells with
@@ -1267,6 +1340,8 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     σ_ens the joint fractions change by ≤ 0.03. Should the paper's
     bootstrap error bars carry a note, or an inflation factor, for this?
     No action taken.
+>A. We definitely wish to remark on this in the paper.  I have added an item
+in the Overleaf TODO.txt file
 
 24. **Form of N_eff for the scaling figure** (prompt 4). The scatter goes as
     L^(−1.58 ± 0.02) T^(−0.50 ± 0.01), not as N_eff^(−1/2) with
@@ -1276,6 +1351,7 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     N_eff = (L/L_d)^3.16 T/τ (default: it collapses the data and the pass
     fractions), (b) the area form as specified, with its misfit visible, or
     (c) both panels?
+>A. Let's show both panels.
 
 25. **Few realizations at large L** (prompt 4). L = 700 and 1000 km are
     single boxes (2–53 realizations, all from time). L = 400 and 500 km have
@@ -1284,6 +1360,7 @@ New items will be added here as they arise. Answer below each with `>A.`.*
     100 km, using the periodic wrap or not) would give more, if correlated,
     realizations. That needs a Level-0 rerun (~2 h). Do it, or accept the
     current counts (default)?
+>A. We will accept the current counts as is.
 
 ### Engine
 
@@ -2595,3 +2672,39 @@ prompt 5; coding prompt 5.
 
 **Not done.** Prompt 5 is unchanged; it will need a sign figure and
 possibly a changed pass figure once answer 30 is settled.
+
+### 2026-12-07 (Planning prompt 11 — revised coding prompt 5; sign test kept separate)
+
+Model: Claude Fable 5.2. Machine: laptop. No code written or run.
+
+**Answers read** (Q&A/Coding): 22 keep `tol_A` = 0.25 and the parabola peak,
+with less weight on the peak from now on; 23 remark on the bootstrap
+underestimate in the paper (JXP added an Overleaf TODO); 24 both panels in
+the scaling figure; 25 accept the current realization counts. From the
+prompt: the non-negativity (sign) metric is separate from the original
+metrics.
+
+**Revised coding prompt 5.** Figures now come in two groups that are never
+merged into one pass fraction.
+- Group A, original criteria: `fig_howbig_ensemble.png` (now also shades
+  15–70 km), `fig_howbig_pass.png`, `fig_howbig_peak.png`,
+  `fig_howbig_scaling.png` with two panels (area form with its misfit;
+  fitted form), exponents read from the saved table.
+- Group B, sign test, from prompt 6's tables: `fig_howbig_sign.png`
+  (positive fraction in the (L, T) plane at 95% and 99% for `eps` and
+  `mean3`, with the bootstrap's 0.90 contour dashed),
+  `fig_howbig_sign_batch.png` (batch correlation and coverage against m),
+  `fig_howbig_design.png` (smallest T reaching 0.90 for each L: original
+  joint criteria, sign at 95%, sign at 99%, as separate curves).
+- Prompt 5 makes group A and stops if prompt 6's tables are missing.
+
+**Edited coding prompt 6** in two places: answer 30 is no longer deferred,
+and the write-up no longer asks how the test enters the joint fraction.
+
+**Updated** the order note in Q&A/Non-negativity: prompt 6, then prompt 5,
+both on `profx`, after syncing the repository there.
+
+**Not done.** Nothing was changed in `evaluate`, the tolerances or
+Q&A/Results. The paper remark of answer 23 is left to the Overleaf TODO.
+
+**Next.** JXP runs coding prompts 6 and 5 on `profx` with Opus 5.5.
