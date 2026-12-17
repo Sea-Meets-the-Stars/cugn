@@ -874,6 +874,10 @@ there before running if you disagree.*
     and B recomputed? I have changed neither. The effect on the paper's
     curves should be small, but it has not been measured.
 
+>A. (a) yes, that looks fine; (b) discuss with me this issue further before fixing.
+I recall fussing with these distances previously and need to be further convinced
+that the current code is incorrect.
+
 16. **Gliders see 10–20% less S2 than full sampling** (C6). In all five
     centre tiles (latest 100-day window), the pooled glider S2 over
     15–70 km is 0.64–1.07 times the Eulerian S2, mostly 0.8–0.95. That is
@@ -884,10 +888,14 @@ there before running if you disagree.*
     paired comparison of Coding 3, so the bias is measured over the
     ensemble.
 
+>A. Yes, include S2 in the paired comparison.
+
 17. **The production run is small** (M3): about 9 CPU-minutes for all
     19 158 surveys, so about 1 minute with 10 processes, plus reading the
     5.6 GB model, and about 2.4 GB on disk. Default: keep the `nohup`
     launch of Coding 2 as written. It costs nothing and lets you log out.
+
+>A. Yes, keep it
 
 ## Q&A / Results
 
