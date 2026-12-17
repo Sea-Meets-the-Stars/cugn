@@ -851,6 +851,186 @@ there before running if you disagree.*
   Coding 2 launches the `nohup` job and returns; Coding 3 when the job is
   done; Coding 4.
 
+### Coding
+
+*Questions arising in the coding prompts. Answer below each with `>A.`.*
+
+15. **C3 failed, and the cause is in the paper's pipeline, not the new
+    engine** (Coding 1; details in Q&A / Results, C3). `compute_glider_sf`
+    sets `distE`, `distN` from `x_m`, `y_m`, but `ProfilerPairs.__init__`
+    (default `skip_dist=False`) then calls `calc_dist()`. That overwrites
+    them with offsets re-derived from the fake lat/lon that
+    `SprayData.from_QG_glider` builds. Separately, its mask
+    `glider.missid == ss` is a scalar `False` (missid starts at 1, `ss` at
+    0), so the x_m distances it sets are empty anyway. The paper's pipeline
+    therefore uses separations that are off by up to 0.4% (0.38 km) and
+    directions off by up to 0.4°. With `skip_dist=True` and the right rows,
+    ProfilerPairs agrees with the engine exactly (counts identical, moments
+    to 3e-13). Two decisions:
+    (a) May I treat C3 as passed on the `skip_dist=True` comparison and go
+    on to Coding 2 with the engine unchanged? Default: yes, once you agree.
+    (b) Should `glider_analysis.compute_glider_sf` be fixed (pass
+    `skip_dist=True`, fix the mask) and the paper's glider realizations A
+    and B recomputed? I have changed neither. The effect on the paper's
+    curves should be small, but it has not been measured.
+
+16. **Gliders see 10–20% less S2 than full sampling** (C6). In all five
+    centre tiles (latest 100-day window), the pooled glider S2 over
+    15–70 km is 0.64–1.07 times the Eulerian S2, mostly 0.8–0.95. That is
+    within the factor of 2 of the check, but every box is low. One possible
+    cause: random waypoints over-visit the box centre (46% of the time in
+    the central quarter), and the Eulerian average weights the whole box.
+    This is one window only. Default: add S2 (mean over 15–70 km) to the
+    paired comparison of Coding 3, so the bias is measured over the
+    ensemble.
+
+17. **The production run is small** (M3): about 9 CPU-minutes for all
+    19 158 surveys, so about 1 minute with 10 processes, plus reading the
+    5.6 GB model, and about 2.4 GB on disk. Default: keep the `nohup`
+    launch of Coding 2 as written. It costs nothing and lets you log out.
+
+## Q&A / Results
+
+### Coding 1 (2026-12-17, Opus 5.5 on `profx`)
+
+Code: `Analysis/py/qg_glider_sf.py` (`python qg_glider_sf.py checks`), log
+`Analysis/Outputs/qg_glider_sf_checks.log`; diagnosis of C3:
+`Analysis/py/qg_glider_sf_c3diag.py`, log
+`Analysis/Outputs/qg_glider_sf_c3diag.log`. Figure:
+`Analysis/Figures_new/fig_glider_tracks.png`.
+
+**Checks.** C1 PASS, C2 PASS, **C3 FAIL** (cause found: question 15),
+C4 PASS, C5 descriptive, C6 PASS.
+
+- **Model file.** x[0] = 1953.125 m = 0.5 dx, and the same for y, so the
+  half-cell statement is confirmed. u, v are float64 and are held as
+  float64. The whole record 1825–7199 takes 5.64 GB (730 days: 0.77 GB,
+  read in 0.5 s).
+- **C1, sampler against Julia.** Both runs: positions agree to 1.75e-10 m.
+  u and v agree to 8.7e-16 and 1.0e-15 m/s (ts6001), with the same order
+  of agreement for ts5001.
+- **C2, pair engine against the inventory.** Both runs give 179 910 pairs,
+  145 894 of them in 15–70 km. The first bins are 1996, 5915, 8873 and
+  11841, all exact. `mean3` = −9.6060e-6 and 3.1044e-6, `eps` =
+  −2.2011e-10 and 3.7136e-11, matching the quoted values to their 4
+  digits. Against `glider_pairs`, per day and per bin, the counts are
+  identical and the sums differ by at most 1.3e-15 relative.
+- **C3, against `compute_glider_sf` (json).** Totals: 179 853 for the
+  engine against 179 854 in the json. Bin by bin the counts differ by
+  1–46 pairs (for example bin 11, 32.1–44.0 km: 38 228 against 38 182),
+  and the moments differ by 1e-3 to 1 relative (S3 worst). The full tables
+  are in the checks log. The diagnosis script shows:
+  1. `compute_glider_sf` as written reproduces the json to 1e-14, so the
+     files are not stale.
+  2. Run with `skip_dist=True` and each glider's own rows, ProfilerPairs
+     equals the engine: counts identical, moments to 7e-14 (ts5001) and
+     3e-13 (ts6001).
+  3. Both pipelines form the same pairs, matched in time. Only the
+     separations differ. Distance ratio (as written / plain): 0.9967 to
+     1.0039, at most 0.38 km. Direction: up to 0.41°. The pipeline's
+     `distE` runs from −51 to 50 km: it is recentred and projected
+     through the lat/lon.
+
+  The engine was not changed. ProfilerPairs bins are (lo, hi] and the
+  engine's are [lo, hi). This makes no difference here (step 2 is exact).
+- **C4, generator** (20 × 730-day flights per L). Every position is inside
+  [0, L]², and no step is longer than 2.7 km. Shorter steps (turns) are
+  5.2%, 3.4%, 2.6%, 2.1% and 1.7% of steps for L = 100 to 300 km. Mean leg
+  after the first, against the expected 0.5214 L: 0.5217 ± 0.0010,
+  0.5235 ± 0.0012, 0.5219 ± 0.0014, 0.5230 ± 0.0016 and 0.5196 ± 0.0018 L.
+  The same seed gives identical tracks; a different seed gives different
+  ones.
+- **C5, against Dan's file. His pattern looks like random waypoints.**
+
+  | | Dan | generated (20 × 100 d) |
+  |---|---|---|
+  | leg quantiles 10/25/50/75/90% (km) | 18.9 / 32.4 / 48.6 / 67.5 / 81.0 | 19.7 / 32.9 / 51.4 / 70.3 / 85.1 |
+  | mean leg (km) | 49.4 | 52.0 (theory 52.1) |
+  | first leg from centre (km) | 41.0 | 39.7 (theory 38.3) |
+  | turning points in central quarter | 0.26 | 0.25 |
+  | time in central quarter | 0.449 | 0.462 (0.438–0.498) |
+  | pairs, all / 15–70 km | 179 910 / 145 894 | 179 910 / 145 856 |
+
+  The pair counts per bin agree to within about 10% out to 100 km (full
+  list in the log). One difference: Dan's steps are always exactly
+  2.700 km, and his turning points lie up to 1 km outside the box. His
+  gliders seem to keep the full step and overshoot a waypoint, where ours
+  cut the corner. This is a detail; it is not a different pattern.
+- **C6, one survey per L** (centre tile, T = 100 d, window 7100–7199).
+  Criterion: S2 within a factor of 2 in every bin of 15–70 km, and
+  |S1|/√S2 < 0.3.
+
+  | L (km) | box | S2 glider / Eulerian | max \|S1\|/√S2 glider (Eulerian) |
+  |---:|---:|---|---|
+  | 100 | 44 | 0.78–0.91 | 0.117 (0.070) |
+  | 150 | 21 | 0.82–0.96 | 0.100 (0.013) |
+  | 200 | 12 | 0.79–0.94 | 0.056 (0.004) |
+  | 250 | 5 | 0.64–1.07 | 0.098 (0.013) |
+  | 300 | 4 | 0.82–0.98 | 0.059 (0.009) |
+
+  All pass, but the gliders are low in every box (question 16).
+
+**M1, pairs** (100-day surveys, centre tile, iwin 0–19 with their
+production seeds; per-bin tables in the log).
+
+| L (km) | pairs per survey | fraction in 15–70 km (min–max) | smallest batch count of a 15–70 km bin: median (min) | under-sampled |
+|---:|---:|---|---|---|
+| 100 | 178 110 | 0.81 (0.78–0.83) | 1595 (1456) | 0/20 |
+| 150 | 178 110 | 0.57 (0.55–0.60) | 1268 (1039) | 0/20 |
+| 200 | 178 110 | 0.39 (0.36–0.42) | 658 (373) | 0/20 |
+| 250 | 177 591 | 0.28 (0.24–0.31) | 379 (224) | 0/20 |
+| 300 | 173 176 | 0.21 (0.18–0.25) | 279 (191) | 0/20 |
+
+- Your hand estimate of 15–20% in 15–70 km for the 300 km box is close.
+  The measured fraction is 21% (18–25%).
+- The poorest bin is always the first one, 15–20 km. At 300 km its count
+  in a 25-day batch is 191–445 over the 20 surveys, so the 100-pair rule
+  passes with a margin of about 2. No survey is under-sampled at
+  T = 100 d.
+- Pairs beyond 250 km are dropped by the bins. This affects only the
+  250 km and 300 km boxes; it is about 3% of the pairs at 300 km.
+
+**M2, the effect of the centre deployment** (pairs in 15–70 km per day,
+mean of 20).
+
+| L (km) | day 0 | 1 | 2 | 3 | 5 | 7 | 10 | 14 | mean, days 25–99 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 657 | 1507 | 1374 | 1472 | 1454 | 1431 | 1440 | 1453 | 1446 |
+| 150 | 672 | 1422 | 985 | 812 | 987 | 1072 | 990 | 1123 | 1018 |
+| 200 | 664 | 1401 | 818 | 623 | 522 | 660 | 708 | 691 | 689 |
+| 250 | 650 | 1363 | 767 | 517 | 336 | 378 | 539 | 469 | 476 |
+| 300 | 667 | 1373 | 726 | 519 | 326 | 244 | 308 | 363 | 352 |
+
+- Day 1 has two to four times the steady rate in the larger boxes, as the
+  gliders pass through 15–70 km while they spread out. In the 300 km box
+  the excess lasts about 3 days, followed by a dip below the steady rate
+  on days 5–10.
+- The first 25-day batch of a 300 km survey therefore holds roughly 10–15%
+  more 15–70 km pairs than later batches. They come from a cluster near
+  the centre in the first days.
+- The last day of every survey has almost no pairs (36 at 100 km). This is
+  by design: the flight ends at the time of snapshot t1, so only pairs
+  centred on that instant fall in day T − 1.
+
+**M3, cost** (single core, median of 3; seconds per survey).
+
+| L \ T | 100 d | 182 d | 1 yr | 2 yr |
+|---:|---:|---:|---:|---:|
+| 100–300 | 0.013–0.015 | 0.024–0.025 | 0.050–0.051 | 0.101–0.105 |
+
+- The cost does not depend on L. Total: 0.15 CPU-hours for 19 158
+  surveys, about 1 minute with 10 processes, plus reading 5.6 GB of model
+  (a few seconds to a minute).
+- Disk, with zlib level 4: 558 B per survey-day at 100 km and 1074 B per
+  survey-day at 300 km. About 2.4 GB in all (5.4 GB uncompressed).
+
+**Figure.** `fig_glider_tracks.png`: the ten tracks of one 100-day survey
+per L, and the median pair count per 5 km bin. As L grows, the counts
+flatten and move out of 15–70 km.
+
+**Stop for JXP.** Please review the tracks, the pair counts and
+questions 15–17 before Coding 2.
+
 ## Logs
 
 ### 2026-12-16 (Document created — context, inventory, first plan and questions)
@@ -948,3 +1128,52 @@ was seen to exist but its layout was not inspected.
 
 **Next.** JXP pulls the repository on `profx` and has Opus 5.5 execute
 Coding prompt 1.
+
+### 2026-12-17 (Coding prompt 1 — engine, checks C1–C6, measurements M1–M3)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read.** This document; `qg_glider_inventory.py`; `qg_box_sf.py`
+(`read_days`, `index_range`, `make_boxes`); `qg_howbig_sign.py` (core
+functions, `make_logger`); `qg_howbig.load_level0`, `wilson`;
+`QG/py/glider_analysis.py`; `QG/jl/qg_gliders.jl`;
+`profiler/profilerpairs.py` (`__init__`, `generate_pairs`, `update`,
+`calc_Sn_vs_r`) and `profiler/gliderdata.SprayData.from_QG_glider`. The
+coding prompts and logs of `how_big_long.md` were not re-read; the
+summary at the top of this document was used instead.
+
+**Code.** New `Analysis/py/qg_glider_sf.py`: `load_model`, `sample`,
+`survey_seed`, `make_tracks`, `pair_sums`, `moments`, `survey_tracks`,
+`fly_survey`, `survey_stats` (batch statistics, for Coding 3), checks
+C1–C6, M1–M3, `fig_tracks`, and `DEPLOY = 'survey'`. New
+`Analysis/py/qg_glider_sf_c3diag.py` for the C3 failure. No existing module
+was changed.
+
+**Ran.** `python qg_glider_sf.py checks` (8 s) writes
+`Outputs/qg_glider_sf_checks.log` and `Figures_new/fig_glider_tracks.png`.
+`python qg_glider_sf_c3diag.py` writes `Outputs/qg_glider_sf_c3diag.log`.
+
+**Learned.**
+- The numpy sampler and the pair engine reproduce Julia and the inventory
+  to round-off.
+- C3 fails because the paper's `compute_glider_sf` lets ProfilerPairs
+  recompute distances from lat/lon. Its own mask bug hides this. With
+  `skip_dist=True`, ProfilerPairs equals the engine (question 15).
+- The generator behaves as random waypoints should, and Dan's file looks
+  like random waypoints.
+- With a fixed fleet, the share of pairs in 15–70 km falls from 81% at
+  100 km to 21% at 300 km. All 100 surveys (20 per L) still pass the
+  100-pair rule.
+- Glider S2 is 10–20% below the Eulerian S2 in the sanity surveys
+  (question 16).
+- The production run is about 9 CPU-minutes and 2.4 GB (question 17).
+
+**Not checked.**
+- The C6 S2 bias beyond one window per L.
+- M1 and M2 only at T = 100 d and only for the centre tile.
+- The C3 effect on the paper's published glider curves (not recomputed).
+- The time per survey with 10 concurrent processes.
+- Dan's turning rule beyond the descriptive comparison.
+
+**Next.** JXP reviews Q&A / Results (Coding 1) and answers questions
+15–17. Then Coding 2.
