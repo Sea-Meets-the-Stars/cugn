@@ -152,6 +152,17 @@ Use Fable. Log your work.
 and proceed to generate the series of prompts for the coding and execution on `profx`.
 Use Fable. Log your work.
 
+### Bug fix?
+
+1. Read my answer to Q15 in the "Q&A/Coding and execution" section of this document.
+Then discuss further with me the potential bug fix.
+Put your comments and any additional questions in the "Q&A/Bug fix?" section.
+Use Fable. Log your work.
+
+2. I have read your comments on this and responded to your questions.
+Read my responses and act accordingly.
+Use Fable. Log your work.
+
 ### Coding and execution
 
 *Written by Claude Fable 5.2 (2026-12-16, Planning prompt 2) for execution
@@ -477,6 +488,128 @@ JXP; 2 (launches the batch job); 3 after the job has finished; 4.*
      that says what remains before the result can go into the paper.
 
 ## Q&A
+
+### Bug fix?
+
+*Claude Fable 5.2 (2026-12-17), on the laptop. Code:
+`Analysis/py/qg_glider_distcheck.py`; log
+`Analysis/Outputs/qg_glider_distcheck.log`. It reuses Opus's
+`qg_glider_sf_c3diag.py`, which I re-ran here and which gives the same
+numbers as on `profx`. Nothing in `glider_analysis.py` or `profiler` was
+changed. Answer below each question with `>A.`.*
+
+**Summary.** The code does two things that I think you did not intend, and
+both can be shown directly. The effect on the paper's two glider curves is
+small: at most half of the quoted error in any bin. So this is a question
+of correctness and tidiness, not of a changed result.
+
+**1. The "Set distances" block in `compute_glider_sf` has no effect.**
+
+```python
+for ss, glider in enumerate(gliders):
+    profiles = glider.missid == ss
+    glider.distE = glider_df.x_m.values[profiles]/1e3
+    glider.distN = glider_df.y_m.values[profiles]/1e3
+```
+
+- `glider.missid` is one integer (1 to 10) and `ss` runs from 0 to 9, so
+  `profiles` is the single value `False`, not a mask over rows. The script
+  prints the result: `distE` has shape (0, 8010), an empty array, where
+  the glider has 801 samples.
+- `ProfilerPairs(...)` is then called without `skip_dist=True`, so its
+  `__init__` runs `calc_dist()`, which sets `distE` and `distN` again from
+  lat and lon. After the call `distE` has 801 values from −41.6 to
+  45.9 km, where the model x of that glider runs from 459 to 547 km.
+- So the distances the pipeline uses are the ones from lat/lon. The block
+  is the trace of an attempt to use x and y directly, and it never took
+  effect.
+
+**2. The lat/lon round trip does not return the model's geometry.** I
+think this is where your earlier work on the distances shows:
+`_M_PER_DEG = 111_120.0  # Matches calc_dist_offset()` in `gliderdata.py`.
+That part works. What remains is a mismatch of two cosines:
+
+- Encoding (`SprayData.from_QG_glider`): `lat = y/M`,
+  `lon = x/M/cos(lat)`, with the latitude of *each sample*.
+- Decoding (`calc_dist_offset`): `N = (lat − lat_c)·M`,
+  `E = cos(lat_c)·(lon − lon_c)·M`, with the *central* latitude of the
+  survey.
+- Hence N = y exactly (the script finds 1e-13 km), but
+  E = x·cos(lat_c)/cos(lat) − constant. The x coordinate is rescaled by a
+  factor that depends on y.
+- With these two formulas I reproduce the positions that ProfilerPairs
+  uses to 1e-13 km, so this is the whole explanation.
+- The error is in the *absolute* x (about 500 km for this box), not in the
+  separation. E departs from the model x by −0.30 to +0.36 km across the
+  box. To first order it is a shear: the fitted value is 0.0062 (0.35°),
+  and the predicted value x_c·tan(lat_c)/R is 0.0062. The stretch along x
+  is negligible (3e-5).
+- The size depends on where the box sits. It would be 0.04° for a box
+  centred at x = 50 km and 0.67° at x = 950 km. The paper's realizations A
+  and B are both at x = 450–550 km.
+
+**3. The effect on the paper's curves is small.** For both runs I computed
+the curves as written and with the model's x, y (`skip_dist=True`, correct
+rows), in the paper's logarithmic bins:
+
+| | start day 5001 | start day 6001 |
+|---|---|---|
+| pairs moved between bins | up to 46 of 38 000 | the same |
+| S2, fixed / as written | 0.983–1.006 | 0.989–1.016 |
+| largest change of `duL3_c`, in units of the quoted `err_S3` | 0.34 | 0.47 |
+
+- The per-bin table is in the log. No bin changes sign in a way that
+  matters: the changes are well inside the error bars, and those error
+  bars (std/√N) are themselves much smaller than the true survey-to-survey
+  scatter.
+- Opus's "moments differ by up to 1 relative" is true but refers to bins
+  where S3 is close to zero.
+
+**What I recommend.** Fix it in `compute_glider_sf` only: select each
+glider's rows with `glider_df.missid == glider.missid` and pass
+`skip_dist=True`. The QG test then uses the model's plane geometry
+exactly, which is what the block was written to do, and ProfilerPairs
+agrees with the new engine to 1e-13. `profiler` itself needs no change:
+for real gliders `calc_dist()` is the right thing to do. I would not
+repair the lat/lon encoding instead; with one cosine it can only be made
+exact by passing a reference latitude through both ends.
+
+**Not checked.**
+- Only the two existing runs, and only the longitudinal moments. The
+  transverse ones (`Sn_TT`) go through the same separations.
+- `DrifterData.from_QG_trajectory` uses a different constant
+  (`_M_PER_DEG = 111_000`) and no cosine. If the QG drifter analysis also
+  goes through `calc_dist()`, its x would be scaled by cos(lat_c) and both
+  axes by 111.12/111. I have not looked at whether it does.
+- Whether `qg_observe.py` or `test_glider_analysis.py` rely on the present
+  behaviour.
+
+**Questions.**
+
+18. **Are you convinced, and which fix?** Options: (a) the two-line fix in
+    `compute_glider_sf` described above (my suggestion); (b) leave the
+    code, and add a comment that the separations carry a 0.35° shear;
+    (c) something else you have in mind from your earlier work.
+
+>A.  Yes, do the two line fix (a)
+
+19. **Recompute the paper's glider realizations A and B after a fix?** The
+    change is under half an error bar in every bin, so the figure would
+    look the same. I suggest recomputing whenever the figure is next
+    remade, so that the paper and the new glider analysis use the same
+    geometry, but not as a task of its own.
+
+>A. Yes, recompute the paper's glider realizations A and B after the fix.
+And remake the figure.  Tell me which one it is and I'll update it on the Overleaf.
+
+20. **Should I check the QG drifter path the same way?** It is outside
+    this document's goal; I mention it because the encoding there is
+    cruder. A short script would settle whether it matters.
+
+>A. Yes, check the QG drifter path the same way.
+
+Coding 2 does not depend on any of this (answer 15a): the new engine uses
+the model's x, y directly.
 
 ### Planning
 
@@ -1185,3 +1318,37 @@ was changed.
 
 **Next.** JXP reviews Q&A / Results (Coding 1) and answers questions
 15–17. Then Coding 2.
+
+### 2026-12-17 (Bug fix? prompt 1 — the separations in `compute_glider_sf`)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Read.** Question 15 and JXP's answer; Q&A / Results (Coding 1, C3);
+`QG/py/glider_analysis.py`; `profiler/gliderdata.py` (`from_QG_glider`),
+`profiler/profilerpairs.py` (`__init__`, `calc_dist`, `update`),
+`profiler/utils/offsets.py` (`calc_dist_offset`); `py/qg_glider_sf_c3diag.py`.
+
+**Code.** Re-ran `qg_glider_sf_c3diag.py` on the laptop (same numbers as on
+`profx`). New `Analysis/py/qg_glider_distcheck.py`, log
+`Analysis/Outputs/qg_glider_distcheck.log`. No existing module changed.
+
+**Learned.**
+- The "Set distances" block sets an empty array (mask is a scalar `False`)
+  and `calc_dist()` then overwrites it; the pipeline uses lat/lon
+  distances.
+- The round trip encodes lon with cos(lat of the sample) and decodes with
+  cos(central lat). N is exact; E is x·cos(lat_c)/cos(lat), a shear of
+  0.0062 (0.35°) for the box at x = 450–550 km, as predicted by
+  x_c·tan(lat_c)/R. Positions reproduced to 1e-13 km.
+- Effect on the paper's curves: S2 changes by under 2%, `duL3_c` by at most
+  0.34 (ts5001) and 0.47 (ts6001) of the quoted `err_S3` in any bin with
+  at least 100 pairs.
+
+**Wrote.** Q&A/Bug fix?: the evidence, a recommended two-line fix
+(`skip_dist=True`, correct row mask), questions 18–20.
+
+**Not checked.** Transverse moments; other box positions (shear predicted,
+not run); the drifter encoding (`_M_PER_DEG = 111_000`, no cosine); callers
+`qg_observe.py` and `test_glider_analysis.py`.
+
+**Next.** JXP answers 18–20. Coding 2 can proceed independently.

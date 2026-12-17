@@ -96,18 +96,24 @@ def compute_glider_sf(glider_df, meta, r_bins_km=None, max_time:float=8.):
     # Build SprayData objects — one per glider
     gliders = SprayData.all_from_QG_glider(glider_df, meta)
 
-    # Set distances
-    for ss, glider in enumerate(gliders):
-        profiles = glider.missid == ss
-        glider.distE = glider_df.x_m.values[profiles]/1e3
-        glider.distN = glider_df.y_m.values[profiles]/1e3
+    # Set distances from the model's own plane coordinates.
+    # Each glider's rows are selected and sorted by time, as in
+    # SprayData.from_QG_glider(), so distE/distN line up with its samples.
+    for glider in gliders:
+        sub = glider_df[glider_df.missid == glider.missid].sort_values('time')
+        glider.distE = sub.x_m.values/1e3
+        glider.distN = sub.y_m.values/1e3
 
     # Construct ProfilerPairs
+    # skip_dist=True keeps the distances set above; otherwise calc_dist()
+    # would replace them with offsets derived from the fake lat/lon, which
+    # shear x against y (see how_big_long_gliders.md, "Bug fix?").
     pairs = ProfilerPairs(
         gliders,
         max_time=max_time,
         avoid_same_glider=True,
         randomize=False,
+        skip_dist=True,
     )
 
     # Longitudinal: S1, S2, S3 of duL
