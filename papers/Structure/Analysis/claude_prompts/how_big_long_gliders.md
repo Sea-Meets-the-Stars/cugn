@@ -1283,6 +1283,32 @@ flatten and move out of 15–70 km.
 **Stop for JXP.** Please review the tracks, the pair counts and
 questions 15–17 before Coding 2.
 
+### Coding 2 (2026-12-17, Opus 5.5 on `profx`)
+
+Driver added to `Analysis/py/qg_glider_sf.py` (`work_list`, `run`,
+`write_cell`, `pretest`, command line `run` / `pretest`). Launch script:
+`Analysis/nohup_qg_glider_sf.sh`.
+
+- **Work list.** The survey counts per (L, T) match the table of the
+  prompt exactly (asserted on every run). Every tile has every window, and
+  T = t1 − t0 + 1 in every window.
+- **Pretest** (`python qg_glider_sf.py pretest`, log
+  `Outputs/qg_glider_sf_pretest.log`). Two cells, (L 300, T 730) and
+  (L 100, T 100), with `--max-box 2`, run with 1 and with 10 processes
+  into `$OS_DATA/QG/GliderSF/pretest_np{1,10}/`. The files are identical
+  (every variable and coordinate). Time per survey per process: 0.117 and
+  0.115 s at (300, 730), and 0.014 s at (100, 100), with 1 and 10
+  processes. Prompt 1 measured 0.101 and 0.015 s.
+- **Launched** at 17:14 PST with `nohup`. Process id **879763**; log
+  `Analysis/Outputs/qg_glider_sf_run.log`; output
+  `$OS_DATA/QG/GliderSF/qg_glider_sf_L{L}km_T{T}d.nc`. The model
+  (1900–7199, 5.56 GB) was read in 3.4 s. The first two cells
+  (L 100, T 100 and T 182) took 17–18 s each. **Expected finish: about
+  17:20–17:25 PST**, roughly 5–10 minutes in all, set mostly by writing
+  the compressed files; about 2.4 GB on disk.
+- Answer 16 (S2 in the paired comparison) is for Coding 3. The Level-0
+  sums already hold what it needs.
+
 ## Logs
 
 ### 2026-12-16 (Document created — context, inventory, first plan and questions)
@@ -1526,3 +1552,38 @@ drifter fix; no visible change in the drifter points.
 **Note.** The Round 2 section and the previous log entry were found missing
 from this file (it had been saved over) and were written back in this
 step.
+
+### 2026-12-17 (Coding prompt 2 — production driver, pretest, batch launched)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read first.** JXP's answers 15–17: (15a) C3 is accepted on the
+`skip_dist=True` comparison; (16) include S2 in the paired comparison of
+Coding 3; (17) keep the `nohup` launch. Also read the Bug fix? section and
+its three log entries. The fixed `compute_glider_sf` and
+`run_profiler_approach`, and the `*_predistfix.json` files, are present on
+`profx`. None of this touches the engine.
+
+**Code.** `qg_glider_sf.py` extended with the production driver
+(`EXPECTED`, `work_list`, `out_file`, `_tile_worker`, `write_cell`, `run`,
+`compare_dirs`, `pretest`, `main`; argparse modes `checks`, `run`,
+`pretest`). The parallelism is a fork pool over tiles: the model is held
+in the parent as `_MODEL`, and each job flies all windows of one tile.
+The functions of Coding 1 were not changed. New
+`Analysis/nohup_qg_glider_sf.sh`.
+
+**Ran.** `python qg_glider_sf.py pretest`: identical output with 1 and 10
+processes, and the time per survey as in prompt 1. Then
+`./nohup_qg_glider_sf.sh`, pid 879763, log
+`Outputs/qg_glider_sf_run.log`. Two of the 20 cells had finished at the
+45 s check, with no error.
+
+**Not checked.**
+- The completion of the job (not waited for, as instructed).
+- The attributes of the files, read back by a netCDF tool. `ncdump` is not
+  installed on `profx`; they were written through xarray.
+- The scratch directories `GliderSF/pretest_np{1,10}/` are left in place
+  (16 MB) and can be deleted.
+
+**Next.** When the log shows 20 `done` lines and `run finished`, run
+Coding 3.
