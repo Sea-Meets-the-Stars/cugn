@@ -487,6 +487,12 @@ JXP; 2 (launches the batch job); 3 after the job has finished; 4.*
      one-sentence finding each in Q&A/Results, and add a final log entry
      that says what remains before the result can go into the paper.
 
+5. **Adding 2 more runs**  Thanks for these result.  I wish to add 2 more
+runs to the analysis:  10 gliders for 3 and 5 years in a box of 100km.
+Please run those and add them to the relevant Figures.
+Use Opus 5.5
+Log your work
+
 ## Q&A
 
 ### Bug fix?
