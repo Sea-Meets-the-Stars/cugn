@@ -497,10 +497,13 @@ Log your work
 more gliders.  Let us try 20, 30 and 50 gliders.  Run those for 100d, 182d,
 1yr, 2yr and 3yr.  When you are done, make a new set of figures that just
 shows the results for these additional gliders.  Both the "sign" and "ensemble" figures. 
+If you have any questions, put them in the "Q&A/More gliders" section.
 Use Opus 5.5
 Log your work
 
 ## Q&A
+
+### More gliders
 
 ### Bug fix?
 
