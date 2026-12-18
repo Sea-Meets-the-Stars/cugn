@@ -1538,6 +1538,93 @@ regenerated from their seeds, which needs no model. Figures are in
   random-waypoint tracks fill each box. As L grows, the pair counts shift
   out of 15–70 km.
 
+### Coding 5 (2026-12-17, Opus 5.5 on `profx`): 3 and 5 yr in a 100 km box
+
+Code: new `Analysis/py/qg_glider_long.py` (`run`: Level 0 in 36 s with
+10 processes; `analyze`: 29 s; log `Outputs/qg_glider_long.log`). The design
+is unchanged from prompts 1–4: ten gliders from the centre, one deployment
+and seed per survey, and the same tiles and windows as the Eulerian table.
+That table already holds 3 and 5 yr, so every new survey has a fully sampled
+partner: 100 tiles × 4 windows at 3 yr (400 surveys) and 100 tiles × 2
+windows at 5 yr (200 surveys). The new rows are in
+`Outputs/qg_glider_long_*.csv/parquet`. The prompt-3 tables are unchanged.
+
+**Checks.** All three pass.
+- K1: one survey at each length is recomputed by the independent loop. It
+  agrees to 2e-15 (3 yr) and 3e-14 (5 yr).
+- K2: 3000 rows, as expected.
+- K3: 0 outcome mismatches in 12 000.
+- The join to the Eulerian partners is complete.
+- Pairs per survey-day are 1798 and 1799, in line with 1781–1797 at
+  100 d–2 yr.
+- No survey is under-sampled at any m.
+
+**f_pos for L = 100 km, m = 25 d [Wilson 68%].** The 3 yr and 5 yr columns
+are new.
+
+| | 100 d | 182 d | 1 yr | 2 yr | **3 yr** | **5 yr** |
+|---|---|---|---|---|---|---|
+| `mean3` 95%, gliders | 0.12 | 0.19 | 0.28 | 0.44 | **0.59** [0.57, 0.62] | **0.70** [0.67, 0.74] |
+| `mean3` 95%, full | 0.18 | 0.29 | 0.47 | 0.72 | 0.84 | 0.96 |
+| `eps` 95%, gliders | 0.12 | 0.18 | 0.26 | 0.40 | **0.54** [0.52, 0.56] | **0.66** [0.62, 0.69] |
+| `eps` 95%, full | 0.17 | 0.27 | 0.44 | 0.68 | 0.81 | 0.94 |
+| `mean3` 99%, gliders | 0.02 | 0.05 | 0.10 | 0.20 | **0.30** | **0.47** |
+| `mean3` 99%, full | 0.03 | 0.08 | 0.20 | 0.45 | 0.65 | 0.85 |
+
+- f_neg = 0.000 at 3 and 5 yr, at both levels.
+- Coverage at 95% is 0.93 (3 yr) and 0.92 (5 yr).
+
+**What the two runs show.**
+1. *Ten gliders in a 100 km box do not establish the sign reliably even in
+   5 yr.* The positive fraction at 95% reaches 0.70 for `mean3`. That is the
+   first glider cell of the whole study above 0.68, but it is far from 0.90.
+   Full sampling reaches 0.90 at 5 yr (`mean3` and `eps`, 95%). Gliders reach
+   0.90 nowhere on the grid
+   (`qg_glider_long_mindesign.csv`).
+2. *The cost of ten gliders does not change with T.*
+   - The scatter ratio, gliders over full sampling, is 1.64 at 3 yr and
+     1.47 at 5 yr for `mean3`. At 100 d–2 yr it is 1.46–1.50. Both new
+     values rest on few independent time windows (4 at 3 yr, 2 at 5 yr;
+     the 100 tiles of a window share its eddies), so 1.64 is not
+     clearly different from 1.5.
+   - So gliders need about 2.2 times the survey length of full sampling, as
+     in prompt 3.
+   - Gliders at 5 yr (0.70) are close to full sampling at 2 yr (0.72),
+     which fits that factor.
+3. *The prompt-3 extrapolation holds.* The prompt-3 fit predicted a
+   signal-to-scatter ratio for `mean3` of 1.54 at 3 yr and 1.97 at 5 yr.
+   The measured values are 1.48 and 1.94. Refitted over all six T, the
+   scatter falls as T^−0.47. The survey length at which ten gliders reach
+   the ratio of a full-sampling cell with f_pos ≥ 0.90 becomes about 4000 d
+   (11 yr) for `mean3` and 5450 d (15 yr) for `eps`. That is an
+   extrapolation, not a measurement. The prompt-3 estimate was 3790 d and
+   5210 d.
+4. *Bias.* The glider mean over the full-sampling mean is
+   0.97 ± 0.03 (3 yr) and 0.93 ± 0.03 (5 yr) for `mean3`, and 0.974–0.975
+   for S2. That is the same low bias as at shorter T, still unexplained.
+5. *Paired outcomes at 5 yr (`mean3`, 95%).*
+   - Of the 193 surveys that full sampling calls positive, gliders also
+     call 140 positive and 53 indeterminate.
+   - Gliders call one survey positive that full sampling leaves
+     indeterminate.
+6. *Batch errors.* The lag-1 correlation of 25-day glider batches is 0.02.
+   The batch standard error is 0.76 (3 yr) and 0.83 (5 yr) of the actual
+   scatter, against 0.89 and 0.85 for full sampling. Coverage stays at
+   0.92–0.93.
+
+**Figures updated** (`figs_glider_howbig.py all`, all re-checked by eye):
+- `fig_glider_sign.png`: the grid now runs to 5 yr. The L = 100 km row has
+  the new cells; the others say "not run". The full-sampling 0.90 boundary
+  now passes between 3 and 5 yr at 100 km.
+- `fig_glider_vs_full.png`: the 100 km glider curve extends to 3 and 5 yr,
+  and the full-sampling curves run to 5 yr for every L. In the right panel,
+  the 3 and 5 yr scatter ratios are single points at 100 km.
+- `fig_glider_ensemble.png`: a fourth column (5 yr). Only the 100 km panel
+  has data; 200 and 300 km say "not run".
+- `fig_glider_paircounts.png`: f_under at 3 and 5 yr is shown at 100 km
+  (0 at every m).
+- `fig_glider_tracks.png`: unchanged.
+
 ## Logs
 
 ### 2026-12-16 (Document created — context, inventory, first plan and questions)
@@ -1915,3 +2002,63 @@ was not diffed.
    Level-0 and curve files (2.4 GB) stay on `profx`.
 6. Delete the scratch directories `$OS_DATA/QG/GliderSF/pretest_np{1,10}/`
    (16 MB).
+
+### 2026-12-17 (Coding prompt 5 — 10 gliders for 3 and 5 yr in a 100 km box)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read first.** Prompt 5 is new. No other answers or edits since Coding 4.
+This prompt carries out item 3 of the Coding 4 "what remains" list, for
+L = 100 km only.
+
+**Code.**
+- New `Analysis/py/qg_glider_long.py`:
+  - `work_list_long`, `run_long`, `check_level0_long`,
+    `euler_extras_long`, `check_k2_long`, `combined_rates`,
+    `designs_long`, `snr_long`, `report_long`, `analyze`.
+  - It reuses the prompt-2/3 functions unchanged.
+  - Two of them read a module constant tied to the old design, and those
+    constants are swapped only for the duration of a call:
+    - `qg_glider_sf.work_list` → `work_list_long` (it asserted the
+      prompt-2 counts and T ≤ 730 d);
+    - `qg_glider_howbig.EULER_S2_FILE` → `qg_glider_long_euler_s2.parquet`,
+      so the prompt-3 file is not overwritten.
+  - `qg_glider_sf.py` and `qg_glider_howbig.py` are not edited.
+- **Edited** `figs_glider_howbig.py`, the prompt-4 module. The prompt asks
+  for the runs to be added to the figures, and that module makes them.
+  - The T axis is now `T_GRID` = 100 d … 5 yr.
+  - `read_table` appends the prompt-5 rows; `t_colors` sets the T colours.
+  - The ensemble has a 5 yr column; cells not run are marked.
+  - `lt_grid` now fixes the axis limits to the grid. Without that, the
+    boundary lines widened the axes and the new grey "not run" background
+    showed as a strip.
+  - A copy of the prompt-4 version was kept in the session scratchpad, not
+    in the repository.
+
+**Ran.**
+- `python qg_glider_long.py run --nproc 10`: 600 surveys, 36 s, model
+  days 2820–7199 (4.6 GB). It wrote `qg_glider_sf_L100km_T{1095,1825}d.nc`
+  (209 and 174 MB) to `$OS_DATA/QG/GliderSF/`.
+- `python qg_glider_long.py analyze`: 29 s.
+- `python figs_glider_howbig.py all`: I looked at every figure and fixed
+  the grey strip described above.
+- The Level-0 file attribute `code_version` names `qg_glider_sf.py`,
+  because its writer was reused. The driver was `qg_glider_long.py`.
+
+**Learned.** See Coding 5 in Q&A / Results.
+- Ten gliders in a 100 km box reach f_pos = 0.59 (3 yr) and 0.70 (5 yr)
+  for `mean3` at 95%. Full sampling gives 0.84 and 0.96.
+- The cost factor stays about 2.2 in T.
+- The prompt-3 extrapolation is confirmed: the measured signal-to-scatter
+  ratio at 5 yr is 1.94, against 1.97 predicted. Reaching 0.90 would take
+  about 11 yr (extrapolated).
+
+**Not checked.**
+- Survey-to-survey scatter at 3 and 5 yr comes from only 4 and 2
+  independent time windows, so the scatter ratios there are uncertain. No
+  standard error that allows for this was computed (item 4 of the Coding 4
+  list).
+- 150–300 km boxes were not run at 3 and 5 yr. Their extrapolated T*
+  (prompt 3) are still not measured.
+- The nproc-independence pretest was not repeated, because the engine is
+  unchanged. K1 checks one survey at each new T.
