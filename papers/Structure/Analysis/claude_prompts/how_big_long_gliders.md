@@ -1309,6 +1309,229 @@ Driver added to `Analysis/py/qg_glider_sf.py` (`work_list`, `run`,
 - Answer 16 (S2 in the paired comparison) is for Coding 3. The Level-0
   sums already hold what it needs.
 
+### Coding 3 (2026-12-17, Opus 5.5 on `profx`)
+
+Code: `Analysis/py/qg_glider_howbig.py` (`python qg_glider_howbig.py all`,
+40 s); log `Analysis/Outputs/qg_glider_howbig.log`. Tables in
+`Analysis/Outputs/qg_glider_howbig_{realizations,rates,mindesign,paired,batchcorr,batchnum,snr}.*`,
+plus `_batches.parquet` (25-day batch values, gliders and full sampling)
+and `_euler_s2.parquet`. Curves: `$OS_DATA/QG/GliderSF/qg_glider_curves_L{L}km_T{T}d.npz`.
+
+**Precondition.** All 20 Level-0 files are present. The run log has 20
+`done` lines and `run finished in 153.4 s` (the job ended at 17:17), with
+no error.
+
+**Checks: all PASS.**
+- K1, independent loop. Three surveys were recomputed: (100, 100),
+  (200, 365) and (300, 730), each with box 0, `iwin` 0 and m = 25 d. The
+  loop regenerated the tracks, sampled them with
+  `qg_glider_inventory.sample_tracks`, re-formed the pairs one by one with
+  `glider_pairs`, and pooled each batch with `binned_moments`. `mean3`,
+  `eps`, their `se` and `bmean`, `n_fit` and `nmin_batch` all agree to
+  1.5e-14 relative or better.
+- K2, row counts. 95 790 rows, which is 19 158 surveys × 5 values of m;
+  every (L, T) matches and no key is duplicated.
+- K3, outcome columns. They equal `sign_outcome` applied to the table, with
+  under-sampled surveys set to indeterminate: 0 mismatches in 383 160. The
+  rates follow exactly.
+- K4, Eulerian moments through the glider routines. The Eulerian Level 0
+  at L 200, T 365 was fed through `survey_pooled` and `batch_pooled` with
+  one "pair" per day and bin. This recovers all 1750 rows of the Eulerian
+  sign table (`eps`, `mean3`, `_bmean`, `_se`) to 5e-16. The two tables
+  measure the same thing.
+- The join is complete: every one of the 95 790 glider rows found its
+  Eulerian partner, and x0, y0, t0, t1 and K agree.
+
+**Main result.** With ten gliders, no box of 100–300 km establishes the
+sign in 2 yr. The fraction of surveys that do never exceeds 0.62, where
+full sampling reaches 0.98–1.00 at 2 yr for L ≥ 150 km.
+
+*`f_pos` (`mean3`, one-sided 95%, m = 25 d), gliders / full sampling.
+Wilson 68% interval on the glider value in brackets.*
+
+| L (km) | 100 d | 182 d | 1 yr | 2 yr |
+|---:|---|---|---|---|
+| 100 | 0.12 [0.12,0.13] / 0.18 | 0.19 [0.18,0.19] / 0.29 | 0.28 [0.27,0.29] / 0.47 | 0.44 [0.42,0.46] / 0.72 |
+| 150 | 0.14 [0.14,0.15] / 0.31 | 0.24 [0.22,0.25] / 0.55 | 0.37 [0.35,0.39] / 0.80 | 0.57 [0.54,0.60] / 0.98 |
+| 200 | 0.14 [0.13,0.15] / 0.52 | 0.25 [0.23,0.26] / 0.84 | 0.40 [0.37,0.42] / 0.97 | **0.62** [0.58,0.65] / 1.00 |
+| 250 | 0.13 [0.12,0.14] / 0.77 | 0.21 [0.19,0.23] / 0.97 | 0.36 [0.33,0.39] / 1.00 | 0.50 [0.45,0.55] / 1.00 |
+| 300 | 0.13 [0.12,0.15] / 0.91 | 0.18 [0.16,0.21] / 1.00 | 0.28 [0.24,0.32] / 1.00 | 0.51 [0.45,0.57] / 1.00 |
+
+- `eps` at 95% is a little lower: 0.40, 0.55, 0.59, 0.48 and 0.46 at 2 yr
+  for L = 100 to 300 km.
+- At 99% the gliders reach at most 0.36 (`mean3`) and 0.34 (`eps`), both at
+  200 km and 2 yr. Full sampling reaches 0.99–1.00 there.
+- All four grids are in the log.
+
+**Smallest sufficient design** (`qg_glider_howbig_mindesign.csv`). For
+gliders the answer is "not reached in 2 yr" for every L, statistic, level
+and target P (0.68, 0.90, 0.95). Full sampling on the same T grid reaches
+0.90 at 95% (`mean3`) in 730, 365, 182 and 100 d for L = 150, 200, 250 and
+300 km. At 100 km it does not reach 0.90 within 2 yr.
+
+**Is there a best box size at fixed T? Yes, a broad one at 150–200 km.**
+- At 2 yr `f_pos` rises from 0.44 (100 km) to 0.57–0.62 (150–200 km), then
+  falls to 0.50–0.51 (250–300 km). The 68% intervals of 150 and 200 km
+  overlap; both lie above 100 km and above 250–300 km.
+- At T ≤ 182 d the curve is flat (0.12–0.14 at 100 d).
+- The glider scatter of `mean3` is smallest at 200 km at every T: at 2 yr it
+  is 7.2, 5.6, 4.4, 5.4 and 6.0 × 10⁻⁶ for L = 100 to 300. The Eulerian
+  scatter keeps falling with L.
+
+**Spurious negatives, under-sampling, coverage** (`mean3`, 95%, m = 25 d).
+- `f_neg`, gliders: at most 0.02 (Wilson upper bound 0.03), at 100 and
+  300 km and T = 100 d. It is 0.00–0.01 for T ≥ 1 yr. Full sampling: at
+  most 0.014.
+- `f_neg` at 99%: at most 0.01. For `eps` at 95% the largest is 0.03
+  (100 km and 300 km at 100 d).
+- `f_under` at m = 25 d: 0 in every cell, except 1 survey of 126 at
+  (300 km, 1 yr), where the 15–20 km bin falls below 100 pairs in one batch.
+  The 100-pair rule matters only for short batches at large L. At
+  m = 15 d, 300 km: 0.10, 0.35, 0.62 and 0.78 for T = 100 d to 2 yr. At
+  m = 15 d, 250 km: up to 0.07.
+- Coverage of the one-sided 95% limit (surveys that are not under-sampled):
+  gliders 0.92–0.97 against 0.94–0.97 for full sampling. The cells below
+  0.93 are 300 km at 1 yr (0.92 [0.89, 0.94]), 300 km at 2 yr
+  (0.92 [0.88, 0.95]) and 150 km at 2 yr (0.92 [0.91, 0.94]). At 99%: 0.97–1.00.
+
+**Paired comparison** (`qg_glider_howbig_paired.csv`, m = 25 d).
+
+*Bias.*
+- Ratio of the glider mean to the Eulerian mean, with its standard error
+  (surveys treated as independent):
+  - `mean3`: 0.91–0.95 ± 0.02 at 100 km and 0.87–0.97 ± 0.03 at 150 km.
+    At 200–300 km it ranges from 0.80 to 0.98 (± 0.03–0.08).
+  - `eps`: the same to within 0.01.
+- Every one of the 20 cells is below 1. At 100 km each cell is 2.3 to
+  4.6 standard errors low.
+- So the gliders underestimate the third moment by about 5–10%.
+- **S2 (answer 16).** The glider S2 over 15–70 km is 0.971–0.979 of the
+  Eulerian S2 in every cell (± 0.001–0.006). That is a uniform 2.5% deficit.
+  The 10–20% deficit of C6 came from one window per L and does not hold in
+  the ensemble. The S2 values of paired surveys correlate at 0.86–0.97.
+
+*Cost of ten gliders* (`mean3`; `eps` within 0.1).
+
+| L (km) | std ratio g/e (100 d – 2 yr) | its square: T multiplier | correlation g–e |
+|---:|---|---|---|
+| 100 | 1.46–1.50 | 2.1–2.2 | 0.60–0.63 |
+| 150 | 1.78–1.91 | 3.2–3.6 | 0.40–0.53 |
+| 200 | 2.29–2.57 | 5.3–6.6 | 0.30–0.39 |
+| 250 | 3.64–3.90 | 13–15 | 0.19–0.29 |
+| 300 | 4.49–5.43 | 20–29 | 0.17–0.24 |
+
+- The ratio hardly changes with T but grows steeply with L.
+- The glider scatter at fixed T is nearly independent of L. At 100 d it is
+  1.4–1.9 × 10⁻⁵ for all five boxes. With a fixed fleet, sampling noise
+  sets it, not the number of eddies in the box.
+- The median batch-means `se` is larger for gliders by the same factor:
+  1.4 at 100 km and 4.8 at 300 km, both at 2 yr.
+
+*Outcomes at 95%* (`mean3`; counts, gliders × full sampling, in the log
+and the csv).
+- Almost every survey that is positive with full sampling but
+  indeterminate with gliders is a loss of power, not an error. Examples:
+  - 200 km, 1 yr: 200 of 341 positive Eulerian surveys are indeterminate
+    with gliders.
+  - 300 km, 2 yr: 31 of 63.
+- Opposite signs:
+  - glider negative where full sampling is positive: 0–8 surveys per cell,
+    47 in total over all 20 cells (most at T ≤ 182 d);
+  - glider positive where full sampling is negative: one survey in all
+    20 cells (100 km, 182 d).
+
+**Batch-length check** (`qg_glider_howbig_batchcorr.csv`, `_batchnum.csv`).
+- *Coverage and se_ratio against m.* They behave as for full sampling.
+  Glider coverage at 95% (`mean3`) is 0.90–0.98 for every m; the lowest values are at
+  m = 15 d with T ≥ 1 yr. The glider `se_ratio` is 0.50–0.99 and rises with
+  T and m, like the Eulerian 0.53–1.00.
+- *Lag-1 correlation of batch values within a survey.* It is measured about
+  the survey's own mean, which biases it by about −1/K. The same estimator
+  was applied to the Eulerian surveys.
+  - At m = 25 d the glider values lie within 0.07 of −1/K at every L
+    and T (below it at T = 100 d, where K = 4, and above it at 2 yr). For example: 100 km, 2 yr: 0.015 against −0.034; 300 km, 2 yr:
+    −0.002 against −0.034.
+  - The Eulerian values are higher: up to 0.24 at (300 km, 2 yr).
+  - The glider batches are therefore closer to independent than the
+    Eulerian ones. Glider sampling noise, independent from batch to batch,
+    dominates. The batch-means error is not more optimistic for gliders
+    than for full sampling.
+- *Mean batch value by batch number* (T = 1 yr, 14 batches).
+  - No deployment signature. At 300 km, batch 1 has `mean3` =
+    10.4 ± 2.9 × 10⁻⁶ against 0.1–11.5 (each ± 2–3) for batches 2–14.
+  - At the other sizes every batch is within its scatter of the cell mean,
+    and the Eulerian batches show the same pattern.
+  - Batch 1 holds more 15–70 km pairs: +21% at 300 km (11 213 against about
+    9 200), +7% at 200 km and +1% at 100 km. Part of this is its extra day:
+    365 = 14 × 26 + 1.
+
+**How long would it take?** An extrapolation, not a measurement
+(`qg_glider_howbig_snr.csv`).
+- The glider scatter falls as T^−b with b = 0.48–0.57, and the glider mean
+  does not change with T.
+- Target: the smallest mean/scatter ratio among the Eulerian cells that
+  reach 0.90. That is 2.81 for `mean3` and 3.09 for `eps`.
+- Extrapolating from 2 yr, the gliders reach the target at about these
+  survey lengths:
+
+  | L (km) | 100 | 150 | 200 | 250 | 300 |
+  |---|---|---|---|---|---|
+  | `mean3` (yr) | 10.4 | 6.4 | **3.6** | 6.6 | 6.3 |
+  | `eps` (yr) | 14 | 8.6 | **4.8** | 8.1 | 8.4 |
+
+- Treat these as rough: they rest on 63–700 surveys at 2 yr and on a power
+  law over a factor of 7 in T.
+
+**Conclusions.**
+1. Ten gliders cut the power of the sign test sharply. The best design on
+   the grid, 200 km for 2 yr, establishes the positive sign in 0.62
+   [0.58, 0.65] of surveys at 95%. Full sampling of the same boxes and
+   windows does so in 1.00.
+2. Unlike full sampling, a bigger box does not help beyond about 200 km:
+   the fleet's pairs in 15–70 km fall from 81% to 21% of all pairs.
+3. Spurious negatives stay rare (≤ 0.02 at 95%, ≤ 0.01 at 1 yr or more).
+   The batch-means error keeps its nominal coverage with gliders.
+4. Gliders underestimate `mean3` and `eps` by about 5–10% and S2 by 2.5%.
+   This is small next to their scatter. I have not identified the cause.
+   One possibility is the linear-in-time and bilinear-in-space
+   interpolation, which smooths the sampled velocity; it was not tested.
+
+### Coding 4 (2026-12-17, Opus 5.5 on `profx`)
+
+Code: `Analysis/py/figs_glider_howbig.py` (`python figs_glider_howbig.py
+all`, 8 s). It reads only saved tables and files; the tracks are
+regenerated from their seeds, which needs no model. Figures are in
+`Analysis/Figures_new/`, and I looked at each one.
+
+- **`fig_glider_sign.png`** (layout and colours of `fig_howbig_sign.png`;
+  5 L × 4 T; `mean3` and `eps` at 95% and 99%; each cell gives `f_pos`,
+  `f_neg` and N; the black dashed line is the 0.90 boundary of full
+  sampling). Finding: no glider cell reaches 0.68, let alone 0.90. Every
+  cell to the upper right of the dashed boundary would be sufficient with
+  full sampling.
+- **`fig_glider_ensemble.png`** (L = 100, 200, 300 km × T = 100 d, 1 yr,
+  2 yr; up to 100 glider curves, the 16–84% band, the glider median, the
+  full-sampling median dashed, the truth in black). Finding: over 15–70 km
+  the glider median follows the full-sampling median and the truth,
+  slightly low. Its band is several times wider than the signal at
+  200–300 km, even at 2 yr.
+- **`fig_glider_vs_full.png`** (`mean3`, 95%). Finding: with full
+  sampling, larger boxes reach 0.90 quickly. With gliders, all five sizes
+  stay between 0.44 and 0.62 at 2 yr. The scatter ratio, gliders over full,
+  grows from 1.5 at 100 km to 4.5–5.4 at 300 km, nearly independent of T,
+  so the survey would have to be 2–29 times longer.
+- **`fig_glider_paircounts.png`**. The left panel is drawn for T = 100 d,
+  where K = 4. Finding: the smallest 25-day batch count stays above 100 in
+  in every 15–70 km bin. Its weakest point is the 15–20 km bin at 300 km:
+  median 278, 5th percentile 185, and 105 in the poorest of the 477
+  surveys (`figs_glider_howbig.min_batch_counts`). Surveys
+  become under-sampled only with 15-day batches at 250–300 km (up to 0.78
+  at 300 km and 2 yr).
+- **`fig_glider_tracks.png`** (remade here from the seeds and the Level-0
+  files; identical in content to the prompt-1 figure). Finding: the
+  random-waypoint tracks fill each box. As L grows, the pair counts shift
+  out of 15–70 km.
+
 ## Logs
 
 ### 2026-12-16 (Document created — context, inventory, first plan and questions)
@@ -1587,3 +1810,102 @@ processes, and the time per survey as in prompt 1. Then
 
 **Next.** When the log shows 20 `done` lines and `run finished`, run
 Coding 3.
+
+### 2026-12-17 (Coding prompt 3 — measurements, the sign test, comparison with full sampling)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read first.** No new answers or edits since Coding 2. Precondition
+verified: 20 Level-0 files, 20 `done` lines, `run finished in 153.4 s`, no
+errors.
+
+**Read.** `qg_howbig_sign.py` (`integrated_stats`, `batch_splits`,
+`survey_and_batches`, `sign_outcome`, `_rate_row`, `rates`, `min_designs`,
+`batch_correlation_L`, `check_loop`); `qg_howbig.load_level0`, `wilson`,
+`load_curves`; `qg_glider_inventory` (`sample_tracks`, `glider_pairs`,
+`binned_moments`); `qg_ensemble` (`fit_eflux`, `centered_s3`,
+`make_windows`); the Eulerian sign, rates and batchcorr tables.
+
+**Code.** New `Analysis/py/qg_glider_howbig.py`: Level-0 reader, pooled
+survey and batch statistics, realization table and curve files, Eulerian
+S2 and batch values for the same surveys, rates with `f_under` and `N_ok`,
+designs (`min_designs`, gliders and full sampling on the same T grid),
+paired comparison (with S2, answer 16), batch-length check, batch-number
+means, signal/scatter extrapolation, checks K1–K4, report. No existing
+module changed.
+
+**Ran.** `python qg_glider_howbig.py all` (40 s; run twice, the second time
+after adding the extrapolation; identical tables). Log
+`Outputs/qg_glider_howbig.log`.
+
+**Learned.**
+- K1–K4 pass to round-off. The glider and Eulerian tables measure the same
+  thing.
+- No box of 100–300 km reaches `f_pos` ≥ 0.68 within 2 yr with ten
+  gliders. The best is 200 km at 2 yr: 0.62 (`mean3`, 95%).
+- Glider scatter is 1.5× (100 km) to 5× (300 km) the full-sampling scatter,
+  nearly independent of L at fixed T. There is a broad optimum at
+  150–200 km.
+- Spurious negatives ≤ 0.02 at 95%; coverage near nominal; under-sampling
+  negligible at m = 25 d.
+- Gliders are biased low: `mean3` and `eps` by 5–10%, S2 by 2.5%.
+- Batch values are closer to independent than with full sampling. There is
+  no deployment signature in batch 1.
+
+**Not checked.**
+- The cause of the low glider bias (the interpolation smoothing is a guess).
+- Spatial correlation between tiles of the same window in the standard
+  errors of the paired ratios (treated as independent).
+- The extrapolated survey lengths (3.6 yr at 200 km for `mean3`) beyond the
+  power-law fit.
+- `eps` batch-correlation rows: they are in the csv but were only skimmed.
+- The curve files were written but not read back (Coding 4 will use them).
+
+**Next.** Coding 4 (figures), when JXP asks.
+
+### 2026-12-17 (Coding prompt 4 — figures; the series is complete)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read first.** No new answers or edits since Coding 3.
+
+**Code.** New `Analysis/py/figs_glider_howbig.py`. It reuses
+`figs_howbig` (`cell_boundary`, `savefig`, `T_LABELS`, `STAT_LABEL`, `LEAD`,
+`PASS_CMAP`, `PASS_NORM`, `SEED`) and has local `lt_grid`, `pivot_LT` and
+`l_color` for the 5 × 4 grid and the 100–300 km colour scale. No existing
+module changed.
+
+**Ran.** `python figs_glider_howbig.py all`. I looked at every figure and
+fixed two that were hard to read:
+- In the ensemble, the y-range is now set by the band at
+  r ≤ min(150 km, 0.75 L), so the noisy tail near r = L no longer squashes
+  15–70 km.
+- In `vs_full`, the legend is moved below the axes, off the full-sampling
+  curves.
+
+**Not checked.** The figures were not compared pixel by pixel with the
+Eulerian ones; the layout was matched by eye. The prompt-1 tracks figure
+was overwritten by this module's version, which has the same content but
+was not diffed.
+
+**What remains before the result can go into the paper.**
+1. JXP reviews the Coding 3 results and these figures, and decides how the
+   paper states the glider result. For example: "ten gliders in a box of
+   100–300 km do not establish the sign within 2 yr; 200 km is best, at
+   0.62". Also whether to quote the extrapolated ~3.6 yr, which is not
+   measured.
+2. The 5–10% low bias in `mean3` and `eps` (2.5% in S2) is unexplained. A
+   short test would settle whether the interpolation is the cause: sample
+   the Eulerian grid points as "gliders" with no interpolation, or compare
+   S2 at snapshot times only. If the bias is real, say so in the text.
+3. Optionally, extend the run to T = 3 and 5 yr. Level 0 takes 2.5 min and
+   the analysis 40 s. This would measure, rather than extrapolate, the
+   survey length needed at 150–250 km. It needs JXP's approval because it
+   changes the fixed design (answers 1–14).
+4. Decide whether the standard errors of the paired ratios need to allow
+   for correlation between tiles of the same window.
+5. Copy the chosen figures to the Overleaf, write the caption and the
+   text, and sync `Analysis/Outputs/` and `Figures_new/` from `profx`. The
+   Level-0 and curve files (2.4 GB) stay on `profx`.
+6. Delete the scratch directories `$OS_DATA/QG/GliderSF/pretest_np{1,10}/`
+   (16 MB).
