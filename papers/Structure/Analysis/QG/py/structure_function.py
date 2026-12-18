@@ -76,12 +76,24 @@ def run_profiler_approach(traj, meta, r_bins_km=None, max_time=1.0):
     # Build DrifterData objects — one per drifter
     drifters = DrifterData.all_from_QG_trajectory(traj, meta)
 
+    # Set distances from the model's own plane coordinates.
+    # Each drifter's rows are selected and sorted by time, as in
+    # DrifterData.from_QG_trajectory(), so distE/distN line up with its samples.
+    for drifter in drifters:
+        sub = traj[traj.ID == drifter.missid].sort_values('t')
+        drifter.distE = sub.x_m.values / 1e3
+        drifter.distN = sub.y_m.values / 1e3
+
     # Construct ProfilerPairs — pairs drifters at the same time step
+    # skip_dist=True keeps the distances set above; otherwise calc_dist()
+    # would replace them with offsets derived from the fake lat/lon, which
+    # rescale x and y differently (see how_big_long_gliders.md, "Bug fix?").
     pairs = ProfilerPairs(
         drifters,
         max_time=max_time,
         avoid_same_glider=True,
         randomize=False,  # deterministic pairing for reproducibility
+        skip_dist=True,
     )
 
     # --- Longitudinal structure function (D_LL = S2 of duL) ---

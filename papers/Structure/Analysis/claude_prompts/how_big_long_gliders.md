@@ -611,6 +611,117 @@ And remake the figure.  Tell me which one it is and I'll update it on the Overle
 Coding 2 does not depend on any of this (answer 15a): the new engine uses
 the model's x, y directly.
 
+#### Round 2: the fix, the recomputed realizations, and the drifters (prompt 2)
+
+*Claude Fable 5.2 (2026-12-17), on the laptop. Code:
+`Analysis/py/qg_glider_distfix.py` (`gliders`, `drifters`, `all`); log
+`Analysis/Outputs/qg_glider_distfix.log`.*
+
+**1. The fix (answer 18).** `QG/py/glider_analysis.py`,
+`compute_glider_sf`: each glider's rows are now selected with
+`glider_df.missid == glider.missid` (sorted by time, as
+`from_QG_glider` does), and `ProfilerPairs` is called with
+`skip_dist=True`. Nothing else was changed, and `profiler` was not
+touched.
+
+**2. Realizations A and B recomputed (answer 19).**
+
+- Files rewritten: `Analysis/Output/qg_glider_SF_ts5001_nd100_x450_y450_dx100.json`
+  and `…ts6001….json`. The previous versions are kept beside them as
+  `…_predistfix.json`.
+- Check: the fixed pipeline agrees with the independent pair engine
+  (`qg_glider_sf.pair_sums`) in both runs. The counts are identical in
+  every bin (179 853 pairs) and the moments agree to 7.5e-13 and 3.2e-13.
+  This is check C3 of Coding 1, now passing.
+- Change from the old files, over the range of the figure (r ≤ 55 km):
+  `duL3_c` moves by at most 0.34 (A) and 0.47 (B) of the quoted error.
+
+**3. The figure is `fig_qg_sampling.png`** (label `fig:qg_sampling` in
+`energy_cascade.tex`: "Centered third moment … ten gliders … 121
+Lagrangian drifters … realization A … realization B").
+
+- Remade with `python figs_qg_results.py 2` in
+  `papers/Structure/Figures/py/`. New file:
+  `papers/Structure/Figures/py/fig_qg_sampling.png`. The previous one is
+  kept as `fig_qg_sampling_predistfix.png` in the same folder.
+- I compared the two by eye. Only the blue glider points move, and all
+  within their error bars. The largest visible change is the last glider
+  point of panel A (near 52 km), which goes from 0.0 to −0.25 × 10⁻⁵.
+  The caption still holds as written.
+- No other paper figure reads these files. `fig_qg_tracks.png` uses the
+  trajectories, which did not change.
+- I did not copy the figure to the Overleaf folder; that is yours to do.
+
+**4. The drifter path (answer 20): the same kind of error, smaller, and
+no shear.** `structure_function.run_profiler_approach` also lets
+`ProfilerPairs` derive the distances from lat/lon.
+
+- `DrifterData.from_QG_trajectory` encodes `lat = y/111000`,
+  `lon = x/111000`, with no cosine. `calc_dist_offset` decodes with
+  111 120 m per degree and cos(central latitude). So north is scaled by
+  1.00108 and east by 1.00108·cos(lat_c) = 0.9979 (A) and 0.9983 (B).
+  The fitted scales match the predicted ones to five digits, and the
+  positions are otherwise exact (1e-12 km).
+- Separations are therefore off by −0.2% to +0.1%, and directions by at
+  most 0.09°. For the gliders it was ±0.4% and 0.41°.
+- Effect on the drifter curves, as written against the model's x, y:
+  S2 changes by under 0.5% in the bins that matter; `duL3_c` moves by at
+  most 0.09 (A) and 0.31 (B) of the quoted error at r ≤ 55 km. The
+  per-bin tables are in the log.
+- The saved drifter json files are current: the code as written
+  reproduces them to 1e-12.
+- I changed nothing for the drifters. The fix would be the same two
+  steps in `run_profiler_approach`. The gain is tidiness and consistency
+  with the gliders; the red points in the figure would move less than the
+  blue ones did.
+
+**Things you should know.**
+
+- **`profx` still has the old code and the old json files.**
+  `sync_from_profx.sh` copies `Output/` from `profx` to the laptop, so a
+  sync now would bring back the old glider files. After you commit and
+  pull on `profx`, run `python qg_glider_distfix.py gliders` there (a few
+  seconds; it needs no Julia).
+- After the fix, step 1 of `qg_glider_sf_c3diag.py` ("as written vs json")
+  no longer agrees, as expected: the json is now the fixed version. Check
+  C3 in `qg_glider_sf.py checks` should now pass; I did not rerun it here
+  because it needs the model record in memory with the other checks.
+- Seen in passing, not changed: in `qg_observe.run_one` the drifter box
+  uses `qg_xt['x']` for `box_center_y`. It is harmless for A and B, where
+  x = y = 450.
+- `QG/py/test_glider_analysis.py` calls `compute_glider_sf`; I did not
+  run it.
+
+**Question.**
+
+21. **Apply the same fix to the drifter path** and recompute the two
+    drifter files and the figure? My suggestion: yes, for consistency, in
+    one go with the `profx` update. The figure will not change visibly.
+
+>A. (JXP, in chat, 2026-12-17) Yes, apply the fix for the drifters and
+remake the figure.
+
+**Done (Claude Fable 5.2, 2026-12-17, laptop).**
+
+- `QG/py/structure_function.py`, `run_profiler_approach`: each drifter's
+  `distE`, `distN` are set from its own `x_m`, `y_m` (sorted by time), and
+  `ProfilerPairs` is called with `skip_dist=True`. Nothing else changed.
+- `python qg_glider_distfix.py drifters_fix` rewrote
+  `Analysis/Output/qg_drifter_SF_ts{5001,6001}_nd100_x450_y450_dx100.json`;
+  the previous files are kept as `…_predistfix.json`. The fixed function
+  gives exactly the curves of the check in item 4 above (counts and
+  moments identical). `duL3_c` moves by at most 0.09 (A) and 0.31 (B) of
+  the quoted error at r ≤ 55 km.
+- `fig_qg_sampling.png` remade again in `papers/Structure/Figures/py/`. It
+  now has both fixes. By eye the red drifter points did not move. The
+  version from before any fix is still `fig_qg_sampling_predistfix.png`.
+- The drifter check is not independent of `ProfilerPairs`: it compares the
+  edited function with the same pairing code given the model's x, y
+  directly. For the gliders the comparison was with a separate pair
+  engine.
+- On `profx`, after pulling: `python qg_glider_distfix.py gliders` and
+  `python qg_glider_distfix.py drifters_fix`.
+
 ### Planning
 
 *Claude (2026-12-16). Code: `Analysis/py/qg_glider_inventory.py`; log
@@ -1352,3 +1463,66 @@ not run); the drifter encoding (`_M_PER_DEG = 111_000`, no cosine); callers
 `qg_observe.py` and `test_glider_analysis.py`.
 
 **Next.** JXP answers 18–20. Coding 2 can proceed independently.
+
+### 2026-12-17 (Bug fix? prompt 2 — fix applied, A and B recomputed, drifters checked)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Read.** Answers 18–20; `py/qg_observe.py`; `Figures/py/figs_qg_results.py`
+(`fig_qg_sampling`); `Figures/py/figs_structure.py`
+(`fig_compare_drifters_gliders_eulerian`); `QG/py/structure_function.py`,
+`calc_sf.py`, `qg_drifters.py`; `profiler/drifterdata.py`; the figure
+captions in `energy_cascade.tex`.
+
+**Changed.** `QG/py/glider_analysis.py`, `compute_glider_sf` only: correct
+row selection and `skip_dist=True` (answer 18).
+
+**Code.** New `Analysis/py/qg_glider_distfix.py`; log
+`Analysis/Outputs/qg_glider_distfix.log`.
+
+**Ran.** `python qg_glider_distfix.py all`;
+`python figs_qg_results.py 2` in `Figures/py/`.
+
+**Results.**
+- Glider SF files for start days 5001 and 6001 rewritten; old ones kept as
+  `*_predistfix.json`. Fixed pipeline equals the pair engine (counts
+  identical, moments to 7.5e-13 and 3.2e-13).
+- `fig_qg_sampling.png` remade (old kept as
+  `fig_qg_sampling_predistfix.png`). Glider points move by at most 0.34
+  and 0.47 of their error bars.
+- Drifters: north scaled by 1.00108, east by 0.9979 (A) and 0.9983 (B), no
+  shear; r off by −0.2% to +0.1%, direction by up to 0.09°; `duL3_c`
+  changes by at most 0.09 and 0.31 of the quoted error at r ≤ 55 km.
+  Nothing changed for the drifters (question 21).
+
+**Not checked.** The transverse moments; `test_glider_analysis.py`; check
+C3 of `qg_glider_sf.py checks` rerun in full; the Overleaf copy of the
+figure (not updated); `profx` (still has the old code and files).
+
+**Next.** JXP copies `fig_qg_sampling.png` to the Overleaf, updates `profx`
+and answers question 21. Coding 2 is unaffected.
+
+### 2026-12-17 (Drifter fix applied, figure remade — JXP's answer 21, given in chat)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Changed.** `QG/py/structure_function.py`, `run_profiler_approach`:
+distances from the model's x, y and `skip_dist=True`.
+
+**Code.** `Analysis/py/qg_glider_distfix.py`: new mode `drifters_fix`.
+
+**Ran.** `python qg_glider_distfix.py drifters_fix`;
+`python figs_qg_results.py 2` in `Figures/py/`.
+
+**Results.** Both drifter SF files rewritten (old kept as
+`*_predistfix.json`); `duL3_c` changes by at most 0.09 and 0.31 of the
+quoted error at r ≤ 55 km. `fig_qg_sampling.png` now has the glider and the
+drifter fix; no visible change in the drifter points.
+
+**Not checked.** `compare_approaches` and `calc_sf.py`, which also call
+`run_profiler_approach`; an independent pair count for the drifters;
+`profx`; the Overleaf copy of the figure.
+
+**Note.** The Round 2 section and the previous log entry were found missing
+from this file (it had been saved over) and were written back in this
+step.
