@@ -501,9 +501,13 @@ If you have any questions, put them in the "Q&A/More gliders" section.
 Use Opus 5.5
 Log your work
 
-## Q&A
+7. **More in a 200km box** Ok, let us also consider additional gliders in a 200km box.  Run 20, 30 and 50 gliders for 100d, 182d, 1yr, 2yr and 3yr.  When you are done, make a new set of figures that just shows the results for these additional gliders.  Both the "sign" and "ensemble" figures.  
+Name them "fig_glider_more_200km_sign.png" and "fig_glider_more_200km_ensemble.png".
+If you have any questions, put them in the "Q&A/More gliders" section.
+Use Opus 5.5
+Log your work
 
-### More gliders
+## Q&A
 
 ### Bug fix?
 
@@ -1173,11 +1177,13 @@ that the current code is incorrect.
       SeedSequence. That gives fleets with no shared gliders; the rates
       would differ only by sampling noise.
     - Default: keep the nested fleets.
+>A. Keep the nested fleets.
 23. **Figures show only n = 20, 30, 50, as asked.**
     - The 10-glider values of the same cells are in the Coding 6 table, and
       the full-sampling f_pos is printed under each T in the sign figure.
     - Default: leave the 10-glider row out. Say if you want it added as a
       reference row.
+>A. Agreed, keep the 10-glider row out.
 
 ## Q&A / Results
 
