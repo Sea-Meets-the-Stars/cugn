@@ -1157,6 +1157,28 @@ that the current code is incorrect.
 
 >A. Yes, keep it
 
+### More gliders
+
+*Questions arising in Coding prompt 6. Answer below each with `>A.`.*
+
+22. **Nested fleets (the default I used).**
+    - Each survey keeps the 10-glider seed, SeedSequence([2026, L, box, T,
+      iwin]). The generator draws waypoints glider by glider, so the first
+      10 gliders of the 20-, 30- and 50-glider fleets fly exactly the
+      10-glider tracks. Likewise the 20 are inside the 30, and the 30
+      inside the 50.
+    - Gain: every survey is a paired comparison across n, and the
+      differences come only from the added gliders.
+    - Alternative: an independent seed per n, by adding n to the
+      SeedSequence. That gives fleets with no shared gliders; the rates
+      would differ only by sampling noise.
+    - Default: keep the nested fleets.
+23. **Figures show only n = 20, 30, 50, as asked.**
+    - The 10-glider values of the same cells are in the Coding 6 table, and
+      the full-sampling f_pos is printed under each T in the sign figure.
+    - Default: leave the 10-glider row out. Say if you want it added as a
+      reference row.
+
 ## Q&A / Results
 
 ### Coding 1 (2026-12-17, Opus 5.5 on `profx`)
@@ -1635,6 +1657,89 @@ are new.
   (0 at every m).
 - `fig_glider_tracks.png`: unchanged.
 
+### Coding 6 (2026-12-18, Opus 5.5 on `profx`): 20, 30 and 50 gliders in a 100 km box
+
+**Code and runs.**
+- New `Analysis/py/qg_glider_more.py`:
+  - `run`: Level 0 as a `nohup` batch job, `Analysis/nohup_qg_glider_more.sh`;
+    15 cells in 42 min with 10 processes.
+  - `analyze`: 61 s; log `Outputs/qg_glider_more.log`.
+- New `Analysis/py/figs_glider_more.py`.
+- Level 0 goes to `$OS_DATA/QG/GliderSF/n{20,30,50}/`; tables are in
+  `Outputs/qg_glider_more_*`.
+- Design as before (L = 100 km; T = 100 d, 182 d, 1 yr, 2 yr, 3 yr), with
+  *nested* fleets: the first 10 gliders of every fleet fly the 10-glider
+  tracks (question 22).
+
+**Checks.** All pass.
+- N1: the fleets are nested in 18 tested fleets.
+- N2: pairs per cell are exactly n(n−1)/90 times the 10-glider runs
+  (4.222, 9.667, 27.222).
+- K2: 160 500 rows, as expected.
+- K3: 0 outcome mismatches for every n.
+- N3: an independent recomputation of one survey each for (n 50, 100 d) and
+  (n 20, 182 d) agrees to 4e-14.
+- The join to the full-sampling partners is complete.
+- No survey is under-sampled.
+
+**f_pos, L = 100 km, m = 25 d** (the 10-glider row is from Coding 3 and 5):
+
+| `mean3` 95% | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|
+| 10 gliders | 0.12 | 0.19 | 0.28 | 0.44 | 0.59 |
+| 20 | 0.14 | 0.21 | 0.33 | 0.50 | 0.70 [0.68, 0.72] |
+| 30 | 0.14 | 0.22 | 0.36 | 0.55 | 0.73 [0.71, 0.75] |
+| 50 | 0.14 | 0.23 | 0.37 | 0.60 | 0.75 [0.73, 0.77] |
+| full sampling | 0.18 | 0.29 | 0.47 | 0.72 | 0.84 |
+
+- `eps` 95% at 3 yr: 0.54, 0.65, 0.69, 0.71 for 10, 20, 30, 50 gliders
+  (full sampling 0.81).
+- `mean3` 99% at 3 yr: 0.30, 0.39, 0.46, 0.48 (full sampling 0.65).
+- f_neg ≤ 0.02 everywhere. Coverage at 95% is 0.93–0.97.
+
+**What the runs show.**
+1. *More gliders help, but they do not reach full sampling.*
+   - No fleet reaches 0.90 within 3 yr.
+   - At 95%, `mean3` crosses 0.68 at 3 yr from 20 gliders on, and `eps`
+     from 30 on (`qg_glider_more_mindesign.csv`).
+   - 50 gliders at 2 yr (0.60) do about as well as 10 gliders at 3 yr
+     (0.59).
+2. *Diminishing returns.*
+   - The scatter of survey values, as a ratio to full sampling and averaged
+     over T for `mean3`, is 1.51 (10 gliders), 1.25 (20), 1.18 (30) and
+     1.12 (50).
+   - The survey-length multiplier (ratio²) is therefore 2.28, 1.55, 1.39
+     and 1.26.
+   - The excess, multiplier − 1, times n is 12.8, 11.0, 11.6 and 12.8: about
+     constant. So the extra variance falls about as 1/n (the number of
+     tracks), not as 1/pairs (∝ n²): **multiplier ≈ 1 + 12/n**. `eps` is
+     the same: 13.2, 11.3, 12.0, 13.5.
+   - The correlation with the full-sampling value of the same survey rises
+     from 0.58–0.63 (10 gliders) to 0.81–0.84 (50).
+   - Most of the remaining shortfall is no longer glider sampling but the
+     intrinsic variability of a 100 km box: full sampling itself is at 0.84
+     at 3 yr.
+3. *The low bias does not depend on n.*
+   - Glider mean over full-sampling mean, `mean3`: 0.92–0.97 for 20 and 30
+     gliders, 0.94–0.96 for 50 (10 gliders: 0.91–0.97).
+   - S2 is 0.974–0.975 for every n.
+   - Fleet size does not change the bias, so it is not survey-to-survey
+     noise: it is systematic. It is most likely the random-waypoint
+     over-weighting of the box centre (Coding 1, C6), or the interpolation.
+     This narrows item 2 of the Coding 4 "what remains" list.
+
+**Figures** (`python figs_glider_more.py all`, 5 s; both looked at):
+- **`fig_glider_more_sign.png`**: layout and colours of `fig_glider_sign`,
+  rows n = 20, 30, 50, columns 100 d–3 yr, `mean3` and `eps` at 95% and 99%.
+  The full-sampling f_pos is printed under each T. Finding: every row
+  improves on 10 gliders, but no cell reaches 0.90. The best is 0.75
+  (50 gliders, 3 yr, `mean3` 95%), against 0.84 for full sampling.
+- **`fig_glider_more_ensemble.png`**: rows n = 20, 30, 50, columns 100 d,
+  1 yr, 2 yr, 3 yr, one y axis for all panels, r up to 150 km. Finding:
+  the glider median follows the full-sampling median over 15–70 km for
+  every n. With more gliders the spread narrows only modestly; beyond 70 km
+  it stays wide.
+
 ## Logs
 
 ### 2026-12-16 (Document created — context, inventory, first plan and questions)
@@ -2072,3 +2177,50 @@ L = 100 km only.
   (prompt 3) are still not measured.
 - The nproc-independence pretest was not repeated, because the engine is
   unchanged. K1 checks one survey at each new T.
+
+### 2026-12-18 (Coding prompt 6 — 20, 30 and 50 gliders in a 100 km box)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read first.** Prompt 6 is new. No answers to earlier questions since
+prompt 5.
+
+**Design choice.** The fleets are nested: the same survey seed as
+10 gliders, so the first 10 gliders are the 10-glider fleet. This is
+recorded as question 22 in Q&A/More gliders, with its default. Question 23
+is about leaving the 10-glider row out of the figures.
+
+**Code.**
+- New `qg_glider_more.py`. It flies its surveys with the `qg_glider_sf`
+  functions (`make_tracks(n_gliders=n)`, `sample`, `pair_sums`,
+  `write_cell`) and analyses them with the `qg_glider_howbig` functions
+  (`cell_table`, `rates`, `join_eulerian`, `paired`, `check_k3`).
+  - `write_cell` writes `n_gliders = 10` into the file attributes, so
+    `fix_attrs` corrects `n_gliders` and `seed_rule` in place and adds
+    `driver`.
+- New `figs_glider_more.py`.
+- New launcher `Analysis/nohup_qg_glider_more.sh`.
+- No existing module was edited.
+
+**Ran.**
+- Timing test of one survey per n (scratch script). A 100-day survey took
+  0.014, 0.037, 0.085 and 0.24 s for 10, 20, 30 and 50 gliders.
+- Launched the `nohup` job at 15:18 (pid 900565). It finished at 16:00,
+  2530 s; the model was read once (5.6 GB). The 50-glider cells took
+  5–6 min each.
+- `python qg_glider_more.py analyze`, run twice. The second run added the
+  (multiplier − 1)·n line to the report; all other numbers are identical.
+- `python figs_glider_more.py all`. Looked at both figures and fixed the
+  sign legend, which implied a 0.90 boundary that no cell reaches.
+
+**Learned.** See Coding 6 in Q&A / Results:
+- more gliders raise f_pos at 3 yr from 0.59 to 0.70–0.75 but never to
+  0.90;
+- the survey-length multiplier is about 1 + 12/n;
+- the low bias does not depend on n, so it is systematic.
+
+**Not checked.**
+- More gliders were not run in other box sizes or at 5 yr.
+- No independent-seed fleets were run (question 22).
+- The extrapolated T for 0.90 with 50 gliders was not computed.
+- Standard errors still treat the tiles of a window as independent.
