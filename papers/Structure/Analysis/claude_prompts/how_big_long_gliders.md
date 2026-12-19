@@ -1746,6 +1746,95 @@ are new.
   every n. With more gliders the spread narrows only modestly; beyond 70 km
   it stays wide.
 
+### Coding 7 (2026-12-18, Opus 5.5 on `profx`): 20, 30 and 50 gliders in a 200 km box
+
+**Code and runs.**
+- `qg_glider_more.py` (from Coding 6) now takes `--L 200`:
+  - `configure`/`out_paths` set the box size and name the outputs
+    `qg_glider_more_200km_*`;
+  - `euler_s2` supplies the full-sampling S2 at 3 yr, which no saved file
+    holds;
+  - N2 compares pairs per survey-day.
+- `figs_glider_more.py` takes the box size as an argument.
+- With L = 100 the outputs are unchanged: the 100 km figures remade with
+  the new code are pixel-identical to the Coding 6 ones.
+- Level 0 ran as `Analysis/nohup_qg_glider_more_200km.sh`: 15 cells, 674 s,
+  10 processes. The analysis log is `Outputs/qg_glider_more_200km.log`.
+- Answers 22 and 23 applied: nested fleets, no 10-glider row in the
+  figures.
+
+**Checks.** All pass.
+- N1: the fleets are nested.
+- N2: pairs per survey-day are n(n−1)/90 times the 10-glider runs: exact
+  where both exist, within 0.05% at 3 yr against the 2 yr rate.
+- K2: 40 125 rows, as expected.
+- K3: 0 outcome mismatches.
+- N3: an independent recomputation agrees to 2e-14.
+- `euler_s2` reproduces the saved full-sampling S2 at 2 yr exactly
+  (175 surveys).
+- No survey is under-sampled.
+
+**f_pos, L = 200 km, `mean3`, 95%, m = 25 d** (no 10-glider survey was run
+at 3 yr in 200 km):
+
+| | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|
+| 10 gliders | 0.14 | 0.25 | 0.40 | 0.62 | not run |
+| 20 | 0.21 | 0.40 | 0.62 | 0.85 [0.82, 0.87] | **0.98** |
+| 30 | 0.25 | 0.47 | 0.75 | **0.94** [0.92, 0.96] | **0.97** |
+| 50 | 0.30 | 0.55 | 0.82 | **0.99** [0.98, 0.99] | **1.00** |
+| full sampling | 0.52 | 0.84 | 0.97 | 1.00 | 1.00 |
+
+- `eps` at 95% is nearly the same: 0.82, 0.94 and 0.97 at 2 yr; 0.98, 0.97
+  and 1.00 at 3 yr.
+- `mean3` at 99% reaches 0.90 with 50 gliders at 2 yr (0.90) and with 30 at
+  3 yr (0.94). 20 gliders reach 0.88 at 3 yr.
+- f_neg ≤ 0.005 for n ≥ 20. Coverage at 95% is 0.94–0.97.
+
+**What the runs show.**
+1. *In a 200 km box, more gliders do establish the sign.* Smallest T with
+   f_pos ≥ 0.90 for `mean3` at 95% (`qg_glider_more_200km_mindesign.csv`):
+
+   | Gliders | Smallest T |
+   |---|---|
+   | 20 | 3 yr |
+   | 30 | 2 yr |
+   | 50 | 2 yr |
+
+   This is the first glider design in the study that reaches 0.90. In the
+   100 km box, no fleet of up to 50 gliders does so within 3 yr (Coding 6).
+2. *The box size matters more than the fleet.* 50 gliders give 0.75 at 3 yr
+   in 100 km, but 0.99 at 2 yr in 200 km. The 100 km box is limited by its
+   own variability: full sampling reaches only 0.84 at 3 yr. The 200 km
+   box is limited by glider sampling, which more gliders reduce.
+3. *Cost of gliders in 200 km.*
+   - The scatter ratio to full sampling, averaged over T for `mean3`, is
+     2.43, 1.80, 1.56 and 1.39 for 10, 20, 30 and 50 gliders.
+   - (Multiplier − 1)·n is 49, 45, 43 and 46: again about constant, so
+     **multiplier ≈ 1 + 45/n**, against 1 + 12/n in 100 km.
+   - Ten gliders cover a 200 km box more sparsely. Their excess is 4 times
+     larger, but the box's own scatter is smaller, so the total still
+     favours 200 km.
+   - The 10-glider average uses T ≤ 2 yr only. The 3 yr values of the
+     larger fleets rest on 4 independent time windows and are higher
+     (2.01, 1.69, 1.50).
+4. *Bias unchanged.*
+   - Glider mean over full-sampling mean for `mean3` is 0.90–0.97.
+   - S2 is 0.974–0.978 for every n.
+   - These match 100 km, so the low bias is systematic and depends on
+     neither n nor L.
+
+**Figures** (`python figs_glider_more.py all 200`; both looked at):
+- **`fig_glider_more_200km_sign.png`** (rows n = 20, 30, 50; full-sampling
+  f_pos under each T). Finding: the red 0.90 boundary appears. `mean3` and
+  `eps` at 95% pass it at 2 yr with 30–50 gliders and at 3 yr with 20.
+  `mean3` at 99% passes it with 50 gliders at 2 yr and with 30 at 3 yr.
+- **`fig_glider_more_200km_ensemble.png`** (rows n = 20, 30, 50; columns
+  100 d, 1 yr, 2 yr, 3 yr; one y axis; r up to 250 km). Finding: the glider
+  median follows the full-sampling median and the truth over 15–70 km, and
+  the band shrinks visibly with n at 2–3 yr. Beyond about 150 km the
+  curves stay noisy.
+
 ## Logs
 
 ### 2026-12-16 (Document created — context, inventory, first plan and questions)
@@ -2230,3 +2319,47 @@ is about leaving the 10-glider row out of the figures.
 - No independent-seed fleets were run (question 22).
 - The extrapolated T for 0.90 with 50 gliders was not computed.
 - Standard errors still treat the tiles of a window as independent.
+
+### 2026-12-18 (Coding prompt 7 — 20, 30 and 50 gliders in a 200 km box)
+
+Model: Claude Opus 5.5. Machine: `profx`, `ocean14`.
+
+**Read first.** Prompt 7 is new. JXP answered 22 (keep the nested fleets)
+and 23 (keep the 10-glider row out). There are no new questions.
+
+**Code.** Both prompt-6 modules were edited to take the box size; their
+defaults keep the prompt-6 behaviour. Copies of the prompt-6 versions are
+in the session scratchpad, not in the repository.
+- `qg_glider_more.py`:
+  - `EXPECTED_BY_L`, `out_paths` and `configure`; the CLI takes `--L`.
+  - New `euler_s2` (full-sampling S2 for (L, T) not in the saved files).
+  - `check_n2` now compares per survey-day and falls back to the longest
+    10-glider T.
+  - Log headings show the box size.
+- `figs_glider_more.py`: `fig_name`, and `L` arguments for `fig_sign`,
+  `fig_ensemble` and `main`.
+- New launcher `Analysis/nohup_qg_glider_more_200km.sh`.
+
+**Ran.**
+- `nohup_qg_glider_more_200km.sh` (pid 909319): 674 s.
+- `python qg_glider_more.py analyze --L 200`, run twice. The second run
+  only fixed the "L = 100 km" labels in the log headings; the numbers are
+  identical.
+- `python figs_glider_more.py all 100`: pixel-identical to Coding 6
+  (regression check).
+- `python figs_glider_more.py all 200`: both figures looked at; no changes
+  needed.
+
+**Learned.** See Coding 7 in Q&A / Results:
+- In 200 km, 30–50 gliders reach f_pos ≥ 0.90 in 2 yr, and 20 gliders in
+  3 yr.
+- The multiplier is about 1 + 45/n.
+- The bias is the same as in 100 km.
+
+**Not checked.**
+- No 10-glider 3 yr survey was run in 200 km.
+- 150 km and 250–300 km boxes were not run with more gliders, so the best
+  box size for a given fleet is not measured.
+- The 2 yr and 3 yr cells rest on 7 and 4 independent time windows. The
+  Wilson intervals treat the 175 and 100 surveys as independent, so they
+  are too narrow (item 4 of the Coding 4 list).
