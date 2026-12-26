@@ -184,7 +184,437 @@ initial round of questions in Q&A/Prep.
 Continue the conversation before writing any prompts.
 Use Fable. Log your work.
 
+2. Read my answers to your second round of questions in Q&A/Prep.  
+Continue the conversation before writing any prompts.
+I expect I will ask for the prompts after this pass.
+Use Fable. Log your work.
+
+3. Read my answers to your third round of questions in Q&A/Prep.  
+Then generate the prompts in the "Prompts/Execution" section below.
+Use Fable. Log your work.
+
 ### Execution
+
+*Written by Claude Fable 5.2 (2026-12-25, Prep prompt 3) for execution on
+`profx` by Opus 5.6. Execute one prompt at a time, in order: 1, stop for
+JXP; 2, stop for JXP; 3 (launches the batch job); 4 after the job has
+finished; 5; 6.*
+
+**Common rules for all six prompts.**
+
+- Read this whole document first, then the Coding prompts and logs of
+  `how_big_long_gliders.md`, and the modules named below. Follow the Code
+  guidelines above. Use the `ocean14` conda environment.
+- Do not run git commands. Do not modify any existing Python module; import
+  from them. New Python code goes in `Analysis/py/`. The one existing file
+  you may add to is `QG/jl/qg_drifters.jl` (prompt 1), and only by adding:
+  its present functions must behave as before.
+- Every number you report must come from a script on disk. Scripts write a
+  log to `Analysis/Outputs/`.
+- Do not tune a check until it passes. If a check fails, stop, report the
+  numbers, and say what you think is wrong.
+- The results are to be reported as they come (JXP, R2-Q2). The pilot found
+  a strong bias and a failing sign test; do not design around either.
+- At the end of each prompt: write a dated entry under `## Logs` (model,
+  machine, what was run, what was learned, what was not checked), and put
+  results that JXP should read under `## Q&A / Results` (create the section
+  before `## Logs` at the first use).
+- Needed from the laptop (JXP commits and pulls): `py/qg_drifter_inventory.py`,
+  `py/qg_drifter_pilot.py`, and in `Analysis/Outputs/` the files
+  `qg_drifter_inventory.log`, `qg_drifter_pilot_lattice.log` and
+  `qg_drifter_pilot_lattice_{realizations,daily,ages}.csv`. If any is
+  missing on `profx`, stop and tell JXP.
+- Fixed design (the table "The design, as now decided" in Q&A/Prep, round 3,
+  with JXP's round-3 answers; do not change):
+  - *Tiles.* The 100 tiles of the Eulerian 100 km table (`label` '100' of
+    `Analysis/Outputs/qg_howbig_sign_realizations.parquet`: `box`, `x0`,
+    `y0`). A release is centred on the tile centre, (x0 + 50, y0 + 50) km,
+    in the model's own x, y (grid point k at (k + 0.5) dx).
+  - *Seeding boxes.* Side L = 10, 50, 100 km, all three on every tile.
+  - *Lattices.* (nx, ny) = (6, 5), (7, 7), (10, 10), (14, 14): n = 30, 49,
+    100, 196 drifters. A lattice spans the whole side of its box, the outer
+    drifters on the edge: offsets `linspace(-L/2, L/2, nx)` in x and
+    `linspace(-L/2, L/2, ny)` in y (as `qg_drifter_pilot.seed` with
+    `SEEDING = 'lattice'`). Designs are labelled by L and the true n. The
+    four lattices of a box are four separate sets of drifters: 375 per box,
+    1125 per tile, 112 500 per release.
+  - *Releases.* Model day r = 7200 − 100 k (0-based index), k = 1 … 53. A
+    release is followed for D = min(1095, 7200 − r) days: positions and
+    velocities at the times of snapshots r, r + 1, …, r + D − 1 (day
+    0 … D − 1 since release).
+  - *Surveys.* A survey of length T (100, 182, 365, 730, 1095 d) is days
+    0 … T − 1 of a release with D ≥ T. Releases per T: 53, 52, 50, 46, 43;
+    times 100 tiles: 5300, 5200, 5000, 4600, 4300 surveys per design; 60
+    designs (3 boxes × 4 lattices × 5 lengths).
+  - *Velocity.* Upper layer; the model velocity at the daily position
+    (bilinear, periodic; `qg_glider_sf.sample`, `origin='model'`). No
+    noise.
+  - *Pairs.* Distinct drifters of the same lattice, box, tile and release,
+    at the same day. `duL` = (du·dx + dv·dy)/r with unwrapped positions and
+    plain (not periodic) separations. Pairs with r = 0 or beyond 250 km
+    are dropped.
+  - *Bins.* 5 km edges from 0 to 250 km (`qg_box_sf.RBINS`), bins [lo, hi).
+  - *Statistics and test.* `mean3` (leads) and `eps` over 15–70 km,
+    25-day batches from `batch_splits(T, 25)`, one-sided Student-t at 95%
+    and 99%, `P_min` = 0.90; all from `qg_howbig_sign`
+    (`integrated_stats`, `batch_splits`, `sign_outcome`, `M_DEFAULT`,
+    `LEVELS`).
+  - *Two estimates.* `pooled`: all pairs of the survey pooled (leads).
+    `bmean`: the mean of the K batch values. Both use the same standard
+    error, std of the K batch values (ddof = 1) / √K. Their difference is
+    recorded.
+  - *Under-sampling.* A survey in which any of the eleven bins in 15–70 km
+    has fewer than 100 pairs in any batch is *under-sampled* and counts as
+    indeterminate (the lead result). Every rate is also given without this
+    rule; then a survey is indeterminate only if a batch has an empty bin
+    (no standard error).
+  - *Reference.* Full sampling of the whole domain: the mean of `mean3`
+    and of `eps` over the rows L = 1000, T = 1825, m = 25 of the Eulerian
+    table (9.888e-6 (m/s)³ and 1.705e-10 m² s⁻³ on the laptop).
+
+1. **Julia on `profx`: does it run, how fast, and does it agree with
+   numpy? (interactive; stop at the end)**
+
+   Write `Analysis/py/qg_drifter_julia.py`; add to `QG/jl/qg_drifters.jl`
+   and write a new `QG/jl/run_drifters_list_cli.jl`.
+
+   *J0. Does Julia run?* Find Julia (`QG/py/qg_drifters._find_julia`),
+   report its version and whether `Drifters`, `MeshArrays` and `NCDatasets`
+   load. Do not install or update packages without asking JXP. If Julia
+   does not run: say why, skip J1–J4, do N1 below, and stop.
+
+   *Julia addition.* A function `run_drifters_list` in `qg_drifters.jl`,
+   beside `run_drifters`, with the same advection (one day at a time
+   between two snapshots, `FlowFields`, `∫!`, `to_C_grid!`), but:
+   - start positions read from a NetCDF file (x, y in km, model
+     coordinates; grid coordinate = x_km / dx_km), any number of drifters;
+   - positions written as arrays (day, drifter) of float64 to a NetCDF
+     file (in km, wrapped into the domain as now), not pushed row by row
+     into a DataFrame;
+   - `t_start` 1-based as now (`t_start` = r + 1).
+
+   `qg_drifter_julia.py` gets: `lattice_positions(tiles, Ls, lattices)`
+   (the fixed design), `write_positions`, `run_julia_list` (subprocess, as
+   `QG/py/qg_drifters.run_drifters`), `unwrap` (remove the periodic wraps
+   from the daily positions by the minimum-image daily step, as
+   `qg_drifter_inventory.load_run`), and the checks below.
+
+   *Checks and measurements (report each with numbers).*
+
+   - J1. *The new function reproduces run A.* The 121 start positions of
+     `Analysis/Output/qg_drifter_traj_ts5001_nd100_x450_y450_dx100.csv`
+     (day 0 of the file), `t_start` 5001, 100 days. Expected: the saved
+     positions to round-off (state the largest difference in km). If not,
+     stop.
+   - J2. *Timing.* Wall time, excluding Julia start-up and compilation
+     (time a second call, or subtract a 1-day run), for 30 days with
+     1125, 11 250 and 112 500 drifters at release r = 5100. Report seconds
+     per drifter-day, whether it scales linearly, memory, and whether
+     Julia uses more than one core. Project the whole job (5.9 × 10⁹
+     drifter-days; 53 releases, 10 at a time) in hours.
+   - J3. *The test release.* r = 5100 (k = 21), 1095 days, with Julia. All
+     100 tiles (112 500 drifters) if J2 projects this run at 6 hours or
+     less; otherwise the 25 tiles with `x0` and `y0` both in
+     (0, 200, 400, 600, 800). Run it with `nohup` if it takes more than a
+     few minutes. Keep the trajectories:
+     `$OS_DATA/QG/DrifterSF/qg_drifter_traj_r5100_julia.nc`.
+   - N1. *The same release with numpy.* Same start positions, advected
+     with `qg_drifter_pilot.advect_one_day` (RK4, 8 steps a day) on the
+     model held by `qg_glider_sf.load_model`. Keep
+     `…/qg_drifter_traj_r5100_numpy.nc`. Report the wall time and the
+     projected time of the whole job on 10 processes.
+   - J4. *Julia against numpy on the test release.* Trajectories diverge
+     (the flow is chaotic), so compare statistics. For both, sample the
+     model velocity at the positions and form the pair sums
+     (`qg_drifter_pilot.pair_sums`, extended to 250 km). Tables, Julia
+     beside numpy:
+     - position difference after 1, 2, 5, 10, 25 days (median, 95%);
+       expected 0.09 km (median) after one day, from the inventory;
+     - rms distance from the release centre at days 0, 5, 10, 25, 50,
+       100, 182, 365, 730, 1094, per seeding box;
+     - pairs per day in 15–70 km at the same days, per design;
+     - by time since release (the classes of `qg_drifter_pilot.AGES`),
+       all tiles pooled, n = 196: `mean3` over the reference, S1 and S2
+       in the 40–45 km bin, per seeding box;
+     - per (L, n = 196 and 30, T): the mean and the standard deviation
+       over tiles of the pooled `mean3`, and the difference of the two
+       means in units of its standard error,
+       sqrt(sd_J² + sd_N²) / √(tiles).
+     Mark each difference of means and each age-class entry as within 2,
+     within 3 or beyond 3 standard errors (for the age classes take the
+     standard error from the tile-to-tile scatter). Do not decide on one
+     number: state plainly whether the two advectors give the same
+     statistics.
+
+   *Decision rule (JXP, R3-Q4), to apply and report.* Julia if (i) it
+   runs, (ii) J2 projects the whole job at two days or less on 10
+   processes, and (iii) J4 shows agreement within the scatter between
+   tiles. Otherwise numpy. Write your recommendation and the three
+   answers in Q&A/Results.
+
+   *Run.* `python qg_drifter_julia.py all`, log
+   `Analysis/Outputs/qg_drifter_julia.log`. Then stop: JXP chooses the
+   advector before prompt 2.
+
+2. **The engine and its checks (interactive; stop at the end).**
+
+   Precondition: JXP has written the chosen advector (`julia` or `numpy`)
+   under Q&A/Results. Write `Analysis/py/qg_drifter_sf.py`. This prompt
+   builds and tests the engine; it does not make the full run.
+
+   *Functions (suggested names).* Reuse `qg_glider_sf.load_model` and
+   `sample`, `qg_drifter_julia.lattice_positions`, `run_julia_list` and
+   `unwrap`, and the pilot's `advect_one_day`; do not copy them.
+
+   - `releases()`: the table of k, r, D and the survey lengths each
+     release serves. Assert the counts 53, 52, 50, 46, 43.
+   - `advect(release, positions, advector)`: unwrapped positions [km],
+     shape (D, n_drifters), by the chosen advector. Keep the other
+     advector available behind the same argument.
+   - `pair_sums_day(x, y, u, v, rbins)`: for arrays of shape
+     (n_sets, n) at one day, the count and the sums of duL, duL², duL³
+     per set and bin, shape (n_sets, 50, 4), float64; and the number of
+     pairs beyond 250 km. Vectorized over sets (tiles), as
+     `qg_drifter_pilot.pair_sums`.
+   - `run_release(k)`: seeds, advects, samples, and returns for one
+     release the sums of shape (tile, L, n, day, bin, 4), the pairs
+     beyond 250 km (tile, L, n, day), and the rms distance of the
+     14 × 14 lattice from its release centre (tile, L, day).
+   - `survey_stats(sums, T)`: pooled and batch values of `mean3` and
+     `eps`, the standard errors, the pair counts and the under-sampled
+     and empty-bin flags of the first T days (one survey).
+
+   *Checks (all must be run; report each as PASS/FAIL with numbers).*
+
+   - E1. *Pair engine against the inventory.* On the Julia runs A and B
+     (`Analysis/Output/qg_drifter_traj_ts{5001,6001}_…csv`, wraps removed,
+     model velocity at the positions, days 0–100 as in the inventory):
+     733 260 pairs each; 138 808 and 135 683 beyond 250 km; 172 496 and
+     165 328 in 15–70 km; first bins 1989, 5967, 9813, 10763 (A). With
+     the inventory's four batches (`qg_drifter_inventory.sign_preview`):
+     `mean3` = −4.663e-6 and 1.062e-5 (m/s)³, `eps` = −9.180e-11 and
+     1.844e-10 m² s⁻³. Agreement to the digits given.
+   - E2. *Day 0 against full sampling.* On day 0 the lattice is unrelated
+     to the flow, so the 14 × 14 lattice on the 100 km box must measure
+     what full sampling of the same tile and day measures
+     (`qg_howbig.load_level0('100')`, day r). No advection is needed, so
+     use all 53 release days and 100 tiles. Report, over the 5300
+     tile-days: the mean drifter S2 over the mean Eulerian S2 per bin in
+     15–70 km (expected 0.95–1.0; bilinear interpolation lowers S2 by a
+     few per cent); the mean of S1 over sqrt(S2) (expected zero within its
+     standard error); the mean drifter `duL3_c` (15–70 km, moments pooled
+     per tile-day) over the mean Eulerian one, with its standard error
+     (expected 0.85–1.0); and the correlation of the two over tile-days.
+   - E3. *The pilot, reproduced.* For release day 5110 and the pilot's 25
+     centres (`qg_drifter_pilot.CENTRES`; they are not tile centres, so
+     the engine functions must accept any centres), with the numpy
+     advector: the positions after 25 days agree with
+     `qg_drifter_pilot` to 1 m, and for T = 100 d the pooled `mean3` of
+     the 25 × 12 surveys agrees with the rows `start` = 5110 of
+     `qg_drifter_pilot_lattice_realizations.csv` to 1e-3 relative
+     (round-off grows in a chaotic flow; if the agreement is worse, show
+     how the difference grows with day before concluding anything).
+   - E4. *Determinism and restart.* `run_release` for k = 53 (100 days)
+     twice gives identical sums (numpy), or identical within Julia's own
+     repeatability (state it).
+   - E5. *One release by hand.* For release k = 21 (r = 5100), three
+     surveys (tile nearest the domain centre; L = 100, n = 196, T = 100;
+     L = 50, n = 49, T = 365; L = 10, n = 30, T = 1095): re-form the
+     pairs from the saved trajectories of prompt 1 with a plain double
+     loop over drifters and compare the survey sums. Expected: 1e-10
+     relative for the chosen advector.
+
+   *Measurements (tables in Q&A/Results).*
+
+   - M1. Time and memory of `run_release` for k = 53 and k = 21, and the
+     projected wall time of prompt 3 on 10 processes.
+   - M2. From release k = 21: the tables of findings 1, 2 and 4 of
+     Q&A/Prep, round 2 (bias against time since release; pairs per day;
+     fraction of surveys failing the 100-pair rule), now with 100 tiles
+     and the chosen advector, beside the pilot's numbers
+     (`qg_drifter_pilot_lattice.log`).
+
+   *Run.* `python qg_drifter_sf.py checks`, log
+   `Analysis/Outputs/qg_drifter_sf_checks.log`. Then stop: JXP reviews
+   before the production run.
+
+3. **Drifter Level 0: the full run, as a batch job.**
+
+   Precondition: JXP has approved prompt 2 in Q&A/Results. Extend
+   `qg_drifter_sf.py` with the production driver.
+
+   - *Output.* One file per release,
+     `$OS_DATA/QG/DrifterSF/qg_drifter_sf_r{r:04d}.nc`. Dimensions
+     (`box` 100, `L` 3, `n` 4, `day` D, `mid_rbins` 50). Variables: `N`
+     (int32); `sum1`, `sum2`, `sum3` (float32, cast from float64 sums);
+     `n_far` (pairs beyond 250 km; box, L, n, day); `rms_km` (box, L,
+     day). Coordinates: `x0`, `y0` per box, `L` [km], `n` (30, 49, 100,
+     196), `day`, `mid_rbins` [m]. Attributes: r, k, D, the lattices,
+     the advector and its settings, velocity rule, bin edges, code
+     version (file name and date), source model file. zlib compression.
+     Write to a temporary name and rename when complete.
+   - *Size.* About 1 GB per 3 yr release before compression, 50 GB in
+     all (JXP, R3-Q3). Check the free space first; if under 80 GB, stop.
+   - *Trajectories* are not kept, except for release k = 21 (already
+     saved in prompt 1). With Julia, each release's trajectory file is a
+     scratch file, deleted once its Level-0 file is complete.
+   - *Restart.* A release whose file exists is skipped. The log gets one
+     line per finished release: k, r, D, total pairs, seconds.
+   - *Parallelism.* 10 processes, one release each. With numpy: load the
+     model once in the parent (`load_model(1900, 7199)`), then a fork
+     pool, as `qg_glider_sf.run`. With Julia: at most 10 Julia processes
+     at a time. The result must not depend on the number of processes.
+   - *Command line.* `python qg_drifter_sf.py run --nproc 10
+     [--k 1 2 …] [--outdir DIR]`.
+   - *Before launching.* Run `--k 52 53` into a scratch directory with 1
+     and with 10 processes; confirm identical files and the timing of
+     M1.
+   - *Launch.* Write `Analysis/nohup_qg_drifter_sf.sh` (in the form of
+     `Analysis/nohup_qg_glider_sf.sh`), launch it, report the process
+     id, the log path (`Outputs/qg_drifter_sf_run.log`) and the expected
+     finishing time, log the launch in this document, and stop. Do not
+     wait for the job.
+
+4. **Tables: realizations, rates, bias.**
+
+   Precondition: all 53 Level-0 files exist and the run log shows 53
+   finished lines with no error. Verify this first; if not, report and
+   stop. Write `Analysis/py/qg_drifter_howbig.py`, on the model of
+   `qg_glider_howbig.py`. Add sums over days in float64.
+
+   - *Realization table*
+     (`Analysis/Outputs/qg_drifter_howbig_realizations.{parquet,csv}`).
+     One row per (L, n, box, k, T); m = 25 d only. Columns: `L, n, box,
+     x0, y0, k, t0` (= r)`, t1, T, K`; for each statistic s in (`eps`,
+     `mean3`): `s` (pooled), `s_bmean`, `s_se`, `s_diff` (pooled −
+     bmean); `n_fit` (pairs in 15–70 km), `nmin_bin`, `nmin_batch`,
+     `under` (`nmin_batch` < 100), `empty` (`nmin_batch` = 0). Expected
+     rows: 24 400 per design (L, n), 292 800 in all.
+   - *Curves.* `$OS_DATA/QG/DrifterSF/qg_drifter_curves_L{L}_n{n}_T{T}.npz`:
+     pooled `duL3_c` and N per bin for every survey (bins with fewer than
+     100 pairs in the survey set to NaN), with the keys of the table.
+   - *Rates* (`qg_drifter_howbig_rates.csv`). Per (statistic, estimate
+     [`pooled`, `bmean`], rule [`with`, `without`], L, n, T, level): N,
+     `f_pos`, `f_neg`, `f_ind`, `f_under`, `f_empty`, Wilson 68%
+     intervals on the fractions (`qg_howbig.wilson`), `x_mean`, `x_std`
+     (over surveys), the median `se`, `se_ratio` (median `se` / `x_std`),
+     and `x_mean` over the reference. The lead result is `mean3`,
+     `pooled`, rule `with`, 95%.
+   - *Rates per release day* (`qg_drifter_howbig_rates_byrelease.csv`):
+     `f_pos` and `f_neg` of the 100 tiles of each release, for the lead
+     result and for `bmean` without the rule. Report, per (L, n, T), the
+     standard deviation of `f_pos` across releases beside the binomial
+     value. Long surveys overlap in time and share the domain, so their
+     releases are not independent; say so where the numbers are given.
+   - *Smallest sufficient design* (`qg_drifter_howbig_mindesign.csv`):
+     per L, n, statistic, estimate, rule and level, the smallest T with
+     `f_pos` ≥ 0.68, 0.90, 0.95, or "not reached in 3 yr".
+   - *Bias against time since release* (`qg_drifter_howbig_ages.csv`).
+     Per (L, n) and class of time since release (edges 0, 1, 5, 10, 25,
+     50, 75, 100, 150, 200, 300, 400, 600, 800, 1095 d), all tiles and
+     releases pooled: pairs in 15–70 km; `mean3` and `eps` and their
+     ratios to the reference; S1, S2 and `duL3_c` per bin in 15–70 km.
+     Give each `mean3` ratio a standard error from the scatter of the
+     per-release values.
+   - *Pairs against time since release* (`qg_drifter_howbig_pairs.csv`):
+     per (L, n, day): pairs per day in 15–70 km and in the 15–20 km bin
+     (mean, 5th and 95th percentile over tiles and releases), the
+     fraction of pairs beyond 250 km, and `rms_km`.
+   - *Against full sampling of the same tile* (T = 100 d only, where the
+     survey is an Eulerian window): join with the Eulerian table on
+     (`box`, `t0`, T = 100, m = 25, `label` '100'); assert that every row
+     finds its partner and that x0, y0, t1 agree. Per (L, n): mean
+     drifter value over mean Eulerian value, both standard deviations,
+     the correlation, and the 3 × 3 table of outcomes at 95%
+     (`qg_drifter_howbig_paired.csv`).
+   - *Beside gliders and full sampling.* One table, `mean3`, 95%, `f_pos`
+     and `f_neg` against T: full sampling of 100 km (Eulerian rates), 10
+     and 50 gliders in 100 km (the rates files of `qg_glider_howbig.py`,
+     `qg_glider_long.py` and `qg_glider_more.py`), and the drifter
+     designs.
+   - *Checks.*
+     - K1. Row counts as above.
+     - K2. The outcome columns reproduce `sign_outcome` applied to the
+       table.
+     - K3. Release k = 21: the rows of the three surveys of E5 agree
+       with E5 to 1e-5 relative (float32 storage).
+     - K4. The 100-day rates of (L = 100, n = 196) lie within sampling
+       error of the pilot's (0.13 positive, 0.08 negative, pooled,
+       without the rule). Descriptive; say if they do not.
+   - *Report in Q&A/Results.* For `mean3` at 95% and 99%: the grids of
+     `f_pos` and `f_neg` (n × T, one per L) for the lead result, for
+     `pooled` without the rule and for `bmean` without the rule;
+     `f_under`; `se_ratio`; the bias table; the smallest sufficient
+     designs; the comparison with gliders and full sampling. Then the
+     same for `eps`, briefly. State conclusions as numbers with their
+     intervals. Say plainly what the lead result is, even if it is "no
+     design establishes the sign".
+   - *Run.* `python qg_drifter_howbig.py all`, log
+     `Analysis/Outputs/qg_drifter_howbig.log`. If it takes more than a
+     few minutes, launch it with `nohup`.
+
+5. **Figures.**
+
+   Write `Analysis/py/figs_drifter_howbig.py`; figures go to
+   `Analysis/Figures_new/`. Reuse the helpers and the style of
+   `figs_howbig.py`, `figs_glider_howbig.py` and `figs_glider_more.py`
+   (`nt_grid`, `n_color`, `cell_boundary`, `savefig`, `T_LABELS`,
+   `STAT_LABEL`, `LEAD`); write local versions only where those assume
+   other axes. Each figure function reads only saved tables and files.
+   Look at every figure after making it and fix what cannot be read.
+
+   - `fig_drifter_sign.png`. `mean3`, 95%. Columns: L = 10, 50, 100 km.
+     Rows: `f_pos` for the lead result; `f_neg` for `pooled` without the
+     rule; `f_pos` for `bmean` without the rule. Each panel a grid of n
+     (30, 49, 100, 196) against T (five lengths), each cell labelled with
+     its value, the 0.90 boundary drawn where it exists. Colour scale of
+     `fig_glider_more_sign.png`. Also `fig_drifter_sign_99.png`, the same
+     at 99%.
+   - `fig_drifter_ensemble.png`. Rows L = 10, 50, 100 km; columns
+     T = 100 d, 1 yr, 3 yr; n = 196. Thin curves: `duL3_c`(r) of up to
+     100 surveys; band 16–84%; thick: median; dashed: the median of the
+     Eulerian 100 km surveys of the same T (`qg_howbig.load_curves`);
+     black: the truth; 15–70 km shaded; r to 250 km. Common y axis within
+     a row. Also `fig_drifter_ensemble_n30.png` for n = 30.
+   - `fig_drifter_vs_full.png`. `mean3`, 95%, against T. Left: `f_pos`
+     for the four drifter designs with L = 100 km (lead result solid,
+     `bmean` without the rule dashed), full sampling of 100 km (black)
+     and 10 and 50 gliders in 100 km (grey); a line at 0.90; Wilson 68%
+     bars. Right: `f_neg` (`pooled`, without the rule) for the three
+     seeding boxes at n = 196 and n = 30, with the glider and
+     full-sampling values.
+   - `fig_drifter_paircounts.png`. Left: pairs per day in 15–70 km
+     against days since release (both axes logarithmic), colour by n,
+     line style by L. Middle: the smallest pair count per bin in a 25-day
+     batch against r for T = 1 yr and L = 100 km (median and 5–95% band
+     per n), a line at 100, 15–70 km shaded. Right: `f_under` against T
+     per n, for L = 100 km.
+   - `fig_drifter_tracks.png`. Release k = 21, the tile nearest the
+     domain centre, the 14 × 14 lattice: positions (unwrapped) at days 0,
+     10, 25, 50, 100 and 365, one panel per day, for L = 100 km (top row)
+     and L = 10 km (bottom row), with the seeding box and the outline of
+     the 1000 km domain.
+   - `fig_drifter_bias.png` (new). Top: `mean3` over the reference
+     against time since release (logarithmic x, the class midpoints), one
+     colour per L, n = 196 solid and n = 30 dotted, error bars from the
+     release scatter, lines at 1 and 0. Bottom: S1 over sqrt(S2) in the
+     40–45 km bin on the same axis.
+   - *Run.* `python figs_drifter_howbig.py all`. List the figures with a
+     one-sentence finding each in Q&A/Results.
+
+6. **Summary.**
+
+   No new analysis. In this document:
+   - Add a section `### Results: drifters` at the end of `## Context`,
+     in the form of "Results so far: full sampling and gliders": the
+     rates table with the drifter designs added (lead result, and
+     `bmean` without the rule beside it), and five to eight bullets on
+     what the drifter analysis taught us, each with its number.
+   - State what was not checked, and what remains before the result can
+     go into the paper. Do not edit the paper (JXP, R1-Q12); list instead
+     the sentences of `energy_cascade.tex` on drifters that the results
+     bear on, with the measured number beside each.
+   - Add the final log entry.
 
 ## Q&A
 
@@ -407,6 +837,401 @@ module was changed. Answer below each question with `>A.`.*
 
 >A. Do not worry about the text yet
 
+### Prep, round 2
+
+*Claude Fable 5.2 (2026-12-25), on the laptop, executing Prep prompt 1.
+Code: `Analysis/py/qg_drifter_pilot.py`; log
+`Analysis/Outputs/qg_drifter_pilot.log`; tables
+`qg_drifter_pilot_{realizations,daily,ages}.csv` in `Analysis/Outputs/`.
+No existing module was changed. No prompts are written yet. Answer below
+each question with `>A.`.*
+
+#### Your answers, as I read them
+
+- Sign test unchanged (Q1). L is the seeding box only and all pairs count
+  (Q2). Seeding boxes of 10, 50 and 100 km; 30, 50, 100 and 200 drifters
+  (Q3). Surveys of 100 d, 182 d, 1, 2 and 3 yr (Q4), one release each (Q5).
+- Julia if it does not take many days (Q6). Model velocity at the daily
+  positions; same-time pairs (Q7). Unwrapped positions, plain separations,
+  pairs beyond 250 km dropped (Q8).
+- Pooled value leads; the mean of the batch values is recorded beside it
+  (Q9). Bias measured as for gliders (Q10). Opus 5.6 on `profx` (Q11). The
+  paper's text is left alone (Q12).
+
+That is 3 × 4 × 5 = 60 designs. Before asking more I ran them as a pilot.
+
+#### The pilot
+
+- 4 release days (model days 1825, 2920, 4015, 5110) × 25 box centres
+  (200 km apart) = 100 surveys per design. Each release is followed for
+  3 yr; the shorter surveys are its first T days.
+- Your choices from round 1, with two stand-ins: a numpy RK4 advector
+  (not Julia) and uniform random positions in the box (not a grid). The
+  n-drifter design is the first n of the 200 positions.
+- Run time: 68 s for everything. RK4 with 8 steps a day agrees with 24
+  steps to 7 m after one day.
+- Reference: full sampling of the whole domain gives `mean3` =
+  9.9 × 10⁻⁶ (m/s)³ (and 9.8 × 10⁻⁶ averaged over the 100 km tiles).
+
+#### What the pilot shows
+
+1. **Drifters released in a small box measure the wrong third moment for
+   months.** All 100 surveys pooled, by time since release (n = 200):
+
+   | Days since release | `mean3` / reference, L = 10 km | L = 50 km | L = 100 km | S1 at 40–45 km, L = 100 km (cm/s) |
+   |---|---|---|---|---|
+   | 0 | no pairs | 0.85 | 0.61 | −0.05 |
+   | 1–5 | no pairs in some bins | 0.44 | 1.16 | 0.9 |
+   | 5–10 | −7.8 | −1.65 | 0.97 | 1.5 |
+   | 10–25 | −7.1 | −1.02 | −0.32 | 1.0 |
+   | 25–50 | −2.4 | −0.59 | 0.02 | 0.7 |
+   | 50–100 | −0.5 | 0.25 | 0.42 | 0.5 |
+   | 100–200 | 0.3 | 0.55 | 0.62 | 0.35 |
+   | 200–400 | 1.1 | 0.81 | 0.83 | 0.17 |
+   | 400–1095 | 0.83 | 0.88 | 0.90 | 0.05 |
+
+   - On day 0 the positions are random and unrelated to the flow: S1 is
+     zero and the value is near the reference (one day; noisy). So the
+     machinery is right.
+   - Then the pairs separate. S1 rises to 1–3.6 cm/s (rms duL is about
+     5 cm/s) and `duL3_c` turns negative, even though it removes S1.
+   - The value returns to 0.85–0.9 of the reference only after 200–400
+     days. The last 10–15% may be the same low bias as for the gliders.
+   - n = 30 gives the same curve, with more noise. More drifters do not
+     help.
+   - I have not identified why the sign is negative. The raw S3 would err
+     the other way: 3 S1 S2 is about ten times the true signal at 10–25 d.
+   - This is the "Lagrangian bias" of question 10, and it is the main
+     effect, not a correction.
+
+2. **The pairs in 15–70 km are concentrated in the biased period.**
+   Pairs per day in 15–70 km, mean over surveys:
+
+   | Design | Day 0 | 25 | 50 | 100 | 182 | 365 | 730 | 1094 |
+   |---|---|---|---|---|---|---|---|---|
+   | L = 10 km, n = 200 | 0 | 7764 | 7757 | 5227 | 2182 | 489 | 180 | 112 |
+   | L = 50 km, n = 200 | 15 609 | 8352 | 5447 | 2966 | 1316 | 403 | 162 | 108 |
+   | L = 100 km, n = 200 | 13 612 | 5737 | 3661 | 1983 | 937 | 355 | 157 | 103 |
+   | L = 100 km, n = 30 | 300 | 127 | 82 | 45 | 22 | 7.5 | 3.6 | 2.2 |
+
+   - The rms distance from the release point is 100 km at day 25, 200 km
+     at day 100, 400 km at 1 yr and 700 km at 3 yr, for every box size.
+     With unwrapped positions the cloud keeps growing past the size of the
+     domain, so the pair counts never level off (my round-1 estimate of
+     107 per day for 121 drifters was wrong for that reason).
+   - After 100 days the seeding box no longer matters.
+
+3. **The sign test, as specified, does not work for these surveys.**
+   `mean3`, one-sided 95%, 25-day batches, no pair rule. Each cell:
+   positive established / negative reported with the pooled value, then
+   positive established with the mean of the batch values.
+
+   | Design | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+   |---|---|---|---|---|---|
+   | L = 100, n = 30 | 0.05 / 0.03, 0.05 | 0.10 / 0.06, 0.09 | 0.10 / 0.02, 0.08 | no error bar | no error bar |
+   | L = 100, n = 50 | 0.09 / 0.04, 0.05 | 0.12 / 0.06, 0.05 | 0.24 / 0.08, 0.23 | 0.16 / 0.07, 0.18 | 0.04 / 0.00, 0.08 |
+   | L = 100, n = 100 | 0.10 / 0.06, 0.05 | 0.20 / 0.08, 0.11 | 0.31 / 0.15, 0.32 | 0.40 / 0.16, 0.66 | 0.37 / 0.17, 0.90 |
+   | L = 100, n = 200 | 0.10 / 0.07, 0.06 | 0.22 / 0.12, 0.12 | 0.31 / 0.22, 0.43 | 0.41 / 0.26, 0.88 | 0.49 / 0.28, 0.97 |
+   | L = 50, n = 200 | 0.09 / 0.21, 0.00 | 0.14 / 0.29, 0.03 | 0.18 / 0.43, 0.17 | 0.24 / 0.46, 0.60 | 0.26 / 0.48, 0.85 |
+   | L = 10, n = 200 | 0.02 / 0.11, 0.00 | 0.03 / 0.21, 0.01 | 0.08 / 0.28, 0.04 | 0.11 / 0.35, 0.24 | 0.16 / 0.36, 0.37 |
+
+   - *Pooled value.* No design reaches 0.90. The wrong sign is reported
+     at "95%" in up to 28% of surveys from a 100 km box and up to 48% from
+     a 50 km box. For gliders this rate was ≤ 0.02.
+   - Two causes. The pooled mean is biased (finding 1): 0.23 of the
+     reference after 3 yr for L = 100 km, and negative for L = 10 and
+     50 km at every length. And the error bar is too small: for L = 100,
+     n = 200 the batch-means standard error is 7.1 (100 d) and 1.7 (3 yr)
+     × 10⁻⁶, while the pooled values scatter by 17 and 9.0 × 10⁻⁶ from
+     survey to survey. The pooled value is set by the first weeks; the
+     error bar is set by all K batches equally.
+   - That scatter barely depends on n (22 → 17 × 10⁻⁶ from 30 to 200
+     drifters at 100 d): it is the flow in the release region, not the
+     number of pairs.
+   - *Mean of the batch values.* Each batch counts once, so the late,
+     unbiased batches dominate long surveys. It reaches 0.90 only at 3 yr
+     with n ≥ 100 from a 100 km box. Its error bar matches its scatter at
+     2–3 yr but is too small at 100 d (7.1 against 11.5 × 10⁻⁶).
+   - The batches are not alike (the value drifts with time since
+     release), so the batch-means error rests on an assumption that fails
+     here.
+
+4. **The 100-pair rule fails for almost every long survey.** Fraction of
+   surveys with a 15–70 km bin under 100 pairs in some batch:
+
+   | Design | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+   |---|---|---|---|---|---|
+   | L = 100, n = 30 | 0.79 | 0.99 | 1.00 | 1.00 | 1.00 |
+   | L = 100, n = 50 | 0.01 | 0.67 | 1.00 | 1.00 | 1.00 |
+   | L = 100, n = 100 | 0.00 | 0.00 | 0.66 | 1.00 | 1.00 |
+   | L = 100, n = 200 | 0.00 | 0.00 | 0.00 | 0.12 | 0.93 |
+   | L = 10, n = 200 | 0.45 | 0.43 | 0.41 | 0.46 | 0.85 |
+
+   - With n = 30 some batch has an *empty* bin in 98–100% of the 2 and
+     3 yr surveys, so there is no error bar at all.
+   - In a 10 km box no pair is in 15–70 km on day 0, and 36–39% of the
+     n = 200 surveys have an empty bin in the first batch.
+
+5. **Julia.** I could not find out whether it works: `profx` does not
+   resolve from the laptop, and Julia is not installed here.
+   - Drifters do not interact, so one Julia run per release day can carry
+     every box and every drifter count at once. The job is a handful of
+     long runs, not thousands of surveys. I expect hours at most, but I
+     have no timing.
+   - `deploy_drifters` only makes a square lattice in one box. Many boxes
+     in one run, or 30 or 50 drifters, need a small addition to
+     `qg_drifters.jl` (a list of start positions).
+   - The model velocity at the positions (your Q7) is sampled in Python in
+     either case.
+
+**Not checked.**
+- Julia against numpy over more than one day, and Julia itself on `profx`.
+- A regular grid instead of random positions.
+- Whether the bias of finding 1 depends on the release day or place
+  beyond the 100 surveys, and its cause.
+- `eps` (in the log; it behaves as `mean3`) and the 99% level.
+- The surveys of one release day share the domain after a few months, so
+  the 100 surveys are fewer than 100 independent ones at 2–3 yr.
+
+#### Questions for JXP, round 2
+
+1. **Seeding pattern.** I read "grids of 10 km, 50 km and 100 km" as the
+   side of the seeding box. Correct? And 30, 50 and 200 are not squares.
+   Options:
+   - (a) Uniform random positions in the box, as in the pilot. Simple, and
+     any n works. My suggestion.
+   - (b) The nearest lattice: 5 × 6, 7 × 7, 10 × 10, 14 × 14 (30, 49, 100,
+     196).
+   - (c) Something closer to a ship track that you have in mind.
+
+   Note that 200 drifters in a 10 km box are 0.7 km apart, under the model
+   grid (3.9 km). Their first days are set by the interpolation.
+
+>A. Let use do (b).  This is about what a ship would provide
+
+2. **The bias (finding 1) changes the question.** Under your choices the
+   pooled value answers "no deployment of ≤ 200 drifters in ≤ 100 km
+   establishes the sign, and many report the wrong one". Is that the
+   result to produce, or do you want a design that tries to get around
+   the bias? Options:
+   - (a) Produce exactly this, with the bias against time since release as
+     a main product. My suggestion for a first pass: it is cheap and it is
+     what a real release would give.
+   - (b) Also test "discard the first D days" (D = 100, 200 d?). The
+     pilot says this leaves few pairs: 2000 a day at D = 100 for n = 200,
+     45 a day for n = 30.
+   - (c) Reconsider re-seeding (round-1 Q5b). It adds pairs, but each new
+     release brings its own biased period, so I do not expect it to help.
+    
+>A. (a).  The results will come as may
+
+3. **Which value leads?** You chose the pooled value. The pilot shows its
+   error bar is 2 to 5 times too small and that it reports the wrong sign
+   in up to half the surveys. Options:
+   - (a) Keep the pooled value as the lead and report the failure.
+   - (b) Lead with the mean of the batch values, which is at least
+     consistent with its error bar at long T, and show the pooled value
+     beside it. My suggestion.
+   - (c) Batches of equal pair count instead of equal time. Then pooled
+     and batch-mean nearly agree, but the batches cover very unequal time
+     spans and the late ones may be too few. Not tested.
+
+>A. (a), but be sure to report both
+
+4. **The 100-pair rule.** Kept as it is, every survey of 2 yr or more is
+   under-sampled (finding 4). Options:
+   - (a) Keep it, and report long surveys as indeterminate.
+   - (b) Drop it. A survey is indeterminate only if a batch has an empty
+     bin. Record `f_under` anyway. My suggestion.
+   - (c) Lengthen the batches for long surveys (for example 100 d).
+
+>A. (a).  I expect we will have sufficient statistics for bins with <70km 
+
+5. **Do you still want 2 and 3 yr?** By 1 yr the cloud is 400 km in rms
+   radius and by 3 yr 700 km, in a 1000 km periodic domain. Those late
+   pairs are what carries the batch-mean result to 0.9, and no ocean
+   deployment looks like that. Default: run all five lengths as you
+   asked, and flag T ≥ 1 yr as a property of the model domain.
+
+>A. Let's do them all.  We can choose to ignore the longer duration runs
+
+6. **Releases and boxes.** Default:
+   - Box centres on the centres of the 100 Eulerian 100 km tiles, for all
+     three seeding sizes.
+   - Releases every 100 days through the record, each followed for as long
+     as the record allows up to 3 yr; a survey of length T is the first T
+     days of a release. That gives 53 releases for 100 d and 43 for 3 yr,
+     but the long surveys overlap in time, so they are not independent.
+   - Alternative: non-overlapping releases only (4 for 3 yr, as in the
+     pilot). Fewer surveys, cleaner counting.
+
+   Which do you prefer? And is the pairing with the Eulerian table still
+   wanted, given that the drifters leave the tile within weeks?
+
+>A. Yes on box centers and let's try release every 100 days 
+
+7. **Julia, next step.** Proposal: the first coding prompt, on `profx`,
+   (i) checks that Julia and Drifters.jl run, (ii) adds start positions
+   from a list to `qg_drifters.jl`, (iii) times one 3 yr release with all
+   boxes, and (iv) compares its statistics with the numpy advector on the
+   same release (dispersion, pairs per day, the table of finding 1). Then
+   you choose. If Julia does not run, numpy is the fallback. Agreed?
+
+>A. I agree
+
+8. **Anything to add to the products?** Default: the rates table (both
+   estimates, 95% and 99%), the bias against time since release
+   (finding 1) for `mean3`, `eps`, S1 and S2, pairs per day (finding 2),
+   and the ratio to full sampling per design. No figures until you ask.
+
+>A. This is good.  But do include a prompt that generates figures similar to those for the glider analysis.
+
+### Prep, round 3
+
+*Claude Fable 5.2 (2026-12-25), on the laptop, executing Prep prompt 2.
+Code: `Analysis/py/qg_drifter_pilot.py`, now with a `lattice` option; log
+`Analysis/Outputs/qg_drifter_pilot_lattice.log` and tables
+`qg_drifter_pilot_lattice_*.csv`. No prompts are written yet. Answer below
+each question with `>A.`; a bare "ok" accepts the default.*
+
+#### The design, as now decided
+
+| Item | Decision | Source |
+|---|---|---|
+| Sign test | `mean3` leading, `eps` beside it; 15–70 km; 25-day batches; one-sided 95% and 99%; `P_min` = 0.90 | R1-Q1 |
+| Seeding boxes | 10, 50, 100 km, centred on the 100 Eulerian 100 km tiles | R1-Q3, R2-Q6 |
+| Drifters | Lattices 5 × 6, 7 × 7, 10 × 10, 14 × 14 (30, 49, 100, 196) | R2-Q1 |
+| Survey lengths | 100 d, 182 d, 1, 2, 3 yr; the first T days of one release | R1-Q4, R1-Q5 |
+| Releases | Every 100 days | R2-Q6 |
+| Pairs | Same day, distinct drifters, all pairs wherever the drifters go; unwrapped positions, plain separations; 5 km bins to 250 km | R1-Q2, Q7, Q8 |
+| Velocity | Model velocity at the daily position | R1-Q7 |
+| Lead value | Pooled over the survey; the mean of the batch values beside it, and their difference | R1-Q9, R2-Q3 |
+| Under-sampling | The 100-pair rule is kept: a survey with a 15–70 km bin under 100 pairs in any batch is indeterminate | R2-Q4 |
+| Bias | Whatever it is, it is reported; no design tries to avoid it | R2-Q2 |
+| Advector | Julia if it runs and is not too slow, decided after a test on `profx`; numpy otherwise | R1-Q6, R2-Q7 |
+| Who | Opus 5.6 on `profx`, `ocean14`, `nohup`, 10 processes | R1-Q11 |
+
+#### The pilot again, with lattices
+
+Same 100 surveys per design as in round 2, lattice seeding instead of
+random positions. 96 s.
+
+- The picture is unchanged. `mean3` over the reference, all surveys
+  pooled, n = 196: −7 (10 km), −1.1 (50 km) and −0.1 (100 km) at 10–25
+  days; 0.87–0.91 beyond 400 days for all three.
+- Positive established / negative reported with the pooled value (95%, no
+  pair rule), then positive established with the mean of batch values:
+
+  | Design | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+  |---|---|---|---|---|---|
+  | L = 100, n = 196 | 0.13 / 0.08, 0.10 | 0.25 / 0.08, 0.18 | 0.34 / 0.12, 0.59 | 0.41 / 0.17, 0.92 | 0.44 / 0.16, 0.99 |
+  | L = 50, n = 196 | 0.07 / 0.18, 0.01 | 0.12 / 0.29, 0.03 | 0.17 / 0.40, 0.18 | 0.24 / 0.47, 0.64 | 0.25 / 0.48, 0.83 |
+  | L = 10, n = 196 | 0.03 / 0.12, 0.01 | 0.06 / 0.20, 0.00 | 0.09 / 0.26, 0.03 | 0.12 / 0.36, 0.20 | 0.14 / 0.37, 0.38 |
+
+- *Your answer to R2-Q4* ("sufficient statistics below 70 km"). The pilot
+  does not bear this out for long surveys. The bin that fails is
+  15–20 km, late in the survey: with 196 drifters it receives 4 pairs a
+  day at 3 yr, with 30 drifters 0.1–0.2. Fraction of surveys that fail
+  the rule, L = 100 km:
+
+  | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+  |---|---|---|---|---|---|
+  | 30 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 |
+  | 49 | 0.06 | 0.85 | 1.00 | 1.00 | 1.00 |
+  | 100 | 0.00 | 0.00 | 0.58 | 1.00 | 1.00 |
+  | 196 | 0.00 | 0.00 | 0.00 | 0.15 | 0.95 |
+
+  With the rule the best cell of the lead result is 0.34 (L = 100 km,
+  n = 196, 1 yr). I keep the rule, as you decided, and tabulate every
+  rate with and without it, as the glider tables did.
+- A lattice effect: the 5 × 6 lattice on a 100 km box has spacings of 20
+  and 25 km, so the 15–20 km bin starts empty and fills only as the
+  drifters move.
+
+#### Size of the production (estimates by hand)
+
+- Drifters per release: 100 tiles × 3 boxes × 375 = 112 500.
+- Releases: 53, each followed for up to 3 yr: 5.9 × 10⁹ drifter-days.
+- numpy: the pilot costs 3 μs per drifter-day and process, pair sums
+  included. That is about 5 core-hours, or under an hour on 10 processes.
+- Julia: unknown until timed.
+- Level-0 (pair sums per release, tile, design, day and bin): 1.3 × 10¹⁰
+  numbers. 100 GB as float64, 50 GB as float32.
+- Trajectories would be 47 GB as float32. I would not keep them, except
+  for the one release used to compare Julia with numpy and for the track
+  figure.
+
+#### Questions for JXP, round 3
+
+1. **Lattice details.** Default: the lattice spans the whole side of the
+   box, with the outer drifters on its edge (as the paper's 11 × 11 on
+   100 km); 5 × 6 has 6 along x; designs are labelled by their true
+   counts, 30, 49, 100 and 196. Ok?
+
+>A.  Yes, that is fine
+
+2. **Release days.** Default: day 7200 − 100 k (k = 1 … 53), not
+   1825 + 100 k. Then each 100-day survey coincides with a window of the
+   Eulerian table, and its tile's fully sampled value is at hand. Numbers
+   of releases: 53 (100 d), 52 (182 d), 50 (1 yr), 46 (2 yr), 43 (3 yr),
+   each times 100 tiles. The long surveys overlap in time and share the
+   domain, so I will also give every rate per release day, to show its
+   real scatter. Ok?
+
+>A. Yes
+
+3. **Level-0 size.** Default: daily pair sums in all fifty 5 km bins,
+   float32, about 50 GB in `$OS_DATA/QG/DrifterSF/` on `profx`.
+   Alternative: bins to 100 km only, about 20 GB; the figures then stop at
+   100 km. Which?
+
+>A. 50Gb is fine; do that
+
+4. **Rule for choosing the advector.** Default: Julia if (i) it runs on
+   `profx`, (ii) the timing test projects the whole job at two days or
+   less on 10 processes, and (iii) its statistics agree with numpy on the
+   test release within the scatter between tiles. Otherwise numpy. In
+   both cases the coding stops after the test and reports to you before
+   the production run. Ok?
+
+>A. Yes, that is ok
+
+5. **Figures.** Default, following the glider set:
+   - `fig_drifter_sign`: rate of positive (and of negative) against n and
+     T, one panel per seeding box, both estimates.
+   - `fig_drifter_ensemble`: `duL3_c`(r) of the surveys against the truth,
+     seeding box × T.
+   - `fig_drifter_vs_full`: drifter rates beside full sampling and
+     gliders.
+   - `fig_drifter_paircounts`: pairs in 15–70 km against time since
+     release.
+   - `fig_drifter_tracks`: one release, positions at a few times.
+   - New, `fig_drifter_bias`: `mean3` over the reference, and S1, against
+     time since release.
+
+   Anything to add or drop?
+
+>A.  These look good
+
+6. **Outline of the prompts** (to be written when you ask):
+   - C1. Julia on `profx`: check, start positions from a list, time one
+     3 yr release, compare with numpy. Stop and report.
+   - C2. The engine, `qg_drifter_sf.py`: seeding, advection (as chosen),
+     velocity sampling, pair sums, Level-0 files, restartable driver.
+     Checks: day 0 against full sampling of the same tile and day; runs A
+     and B of the inventory; the pilot's numbers.
+   - C3. The production run.
+   - C4. Tables, `qg_drifter_howbig.py`: realizations, rates (both
+     estimates, with and without the pair rule, 95% and 99%, per release
+     day), bias and pairs against time since release, ratio to full
+     sampling.
+   - C5. Figures, `figs_drifter_howbig.py`.
+   - C6. Summary of results in this document.
+
+   Ok, or a different split?
+
+>A. That is a good line up
+
 ## Logs
 
 ### 2026-12-25 (Document created — context, drifter inventory, first questions)
@@ -447,3 +1272,115 @@ batch, and applies the batch-means sign test.
 instructed.
 
 **Next.** JXP answers questions 1–12 and writes the next Prep prompt.
+
+### 2026-12-25 (Prep prompt 1 — answers read, pilot, second round of questions)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Read.** JXP's answers to questions 1–12; `qg_howbig_sign.py`
+(`integrated_stats`, `batch_splits`, `sign_outcome`), `qg_glider_inventory.py`,
+`QG/jl/qg_drifters.jl`; `Outputs/qg_howbig_sign_realizations.parquet`
+(present on the laptop, contrary to the round-1 note).
+
+**Code.** New `Analysis/py/qg_drifter_pilot.py` (no existing module
+changed). Outputs in `Analysis/Outputs/`: `qg_drifter_pilot.log`,
+`qg_drifter_pilot_realizations.csv`, `_daily.csv`, `_ages.csv`. It runs
+JXP's 60 designs (seeding boxes 10, 50, 100 km; 30, 50, 100, 200 drifters;
+100 d to 3 yr; one release) on 100 surveys each, with a numpy RK4 advector
+and random seeding as stand-ins. 68 s on 4 processes.
+
+**Learned.**
+- Pairs of drifters released in a box of ≤ 100 km give a strongly biased
+  `duL3_c` for months: negative at 5–50 d (10 and 50 km boxes) or near zero
+  (100 km), back to 0.85–0.9 of the full-sampling value only after 200–400
+  days. S1 is 1–3.6 cm/s meanwhile. Day 0 (random positions) is unbiased.
+  Independent of n.
+- With the pooled value no design reaches 0.90, and the wrong sign is
+  reported at 95% in up to 28% (100 km box) and 48% (50 km box) of
+  surveys. The batch-means error is 2–5 times smaller than the scatter of
+  the pooled value.
+- With the mean of the batch values, 0.90 is reached only at 3 yr with
+  n ≥ 100 from a 100 km box.
+- The 100-pair rule fails for nearly all surveys of 2 yr or more; with
+  n = 30 some batch has an empty bin.
+- The cloud's rms radius is 200 km at 100 d and 700 km at 3 yr (unwrapped),
+  so the pair counts never level off.
+- All boxes and drifter counts can share one Julia run per release day.
+
+**Not done.** Julia on `profx` could not be checked (`profx` does not
+resolve from the laptop). See "Not checked" in Q&A/Prep, round 2. No
+prompts were written, as instructed.
+
+**Next.** JXP answers the eight round-2 questions and writes the next Prep
+prompt.
+
+### 2026-12-25 (Prep prompt 2 — round-2 answers read, lattice pilot, third round)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Read.** JXP's answers to the eight round-2 questions; the figure
+functions of `figs_glider_howbig.py` and `figs_glider_more.py`.
+
+**Code.** `Analysis/py/qg_drifter_pilot.py` gained a seeding option
+(`python qg_drifter_pilot.py lattice`): lattices 6 × 5, 7 × 7, 10 × 10,
+14 × 14 spanning the box. Outputs `Analysis/Outputs/qg_drifter_pilot_lattice.log`
+and `qg_drifter_pilot_lattice_{realizations,daily,ages}.csv`. The random
+run and its outputs are unchanged. No other module changed.
+
+**Learned.**
+- Lattice seeding gives the same results as random seeding: the same bias
+  against time since release, the same rates within a few hundredths.
+- With JXP's choices (pooled value, 100-pair rule) the best cell of the
+  pilot is 0.34 (100 km box, 196 drifters, 1 yr). The rule fails for
+  nearly all surveys of 2 yr or more; the failing bin is 15–20 km.
+- Production size: 112 500 drifters per release, 53 releases, 5.9 × 10⁹
+  drifter-days; under an hour with numpy on 10 processes; Level-0 about
+  50 GB as float32.
+
+**Written.** "Prep, round 3": the table of decisions, the lattice pilot,
+the production size, six short questions with defaults, and the outline of
+six coding prompts (C1–C6). No prompts were written, as instructed.
+
+**Not checked.** Julia (still no access to `profx` from the laptop). The
+size and time estimates are by hand from the pilot's timing.
+
+**Next.** JXP answers round 3 and asks for the prompts.
+
+### 2026-12-25 (Prep prompt 3 — round-3 answers read, the six Execution prompts written)
+
+Model: Claude Fable 5.2. Machine: laptop. No code was run or changed.
+
+**Read.** JXP's answers to the six round-3 questions (all defaults
+accepted); the Coding prompts 1–4 of `how_big_long_gliders.md`; the
+function lists of `qg_glider_sf.py`, `qg_glider_howbig.py`,
+`figs_howbig.py`, `figs_glider_howbig.py`, `figs_glider_more.py`;
+`QG/jl/run_drifters_cli.jl`; `qg_drifter_inventory.log` (the reference
+numbers of check E1).
+
+**Written.** `## Prompts / Execution`: common rules with the fixed design,
+and six prompts for Opus 5.6 on `profx`.
+1. Julia: does it run, timing, a 3 yr test release, comparison with
+   numpy. Stop for JXP's choice of advector.
+2. The engine `qg_drifter_sf.py` and checks E1–E5. Stop for JXP.
+3. The production run (53 releases, one Level-0 file each, about 50 GB).
+4. Tables, `qg_drifter_howbig.py`.
+5. Figures, `figs_drifter_howbig.py` (six figures).
+6. Summary in this document.
+
+**Choices I made in the prompts that JXP did not decide explicitly.**
+- The test release is k = 21 (day 5100); its trajectories are kept, all
+  others are not.
+- Julia gets a new function (`run_drifters_list`) rather than a change to
+  `run_drifters`; it writes NetCDF arrays instead of a row-by-row table.
+- Only the 25-day batch length is tabulated (the glider tables had five).
+- The comparison with full sampling of the same tile is made at T = 100 d
+  only, where a survey coincides with an Eulerian window.
+- The reference for the bias is full sampling of the whole domain.
+- Free disk space under 80 GB stops prompt 3.
+
+**Not checked.** Julia on `profx`, and whether the Eulerian Level-0 files
+and the glider rates files named in the prompts are all on `profx`. The
+prompts tell the executor to stop if something is missing.
+
+**Next.** JXP commits the pilot and inventory scripts and their outputs,
+pulls on `profx`, and runs Execution prompt 1 with Opus 5.6.
