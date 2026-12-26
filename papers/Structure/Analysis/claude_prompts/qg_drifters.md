@@ -1232,6 +1232,131 @@ random positions. 96 s.
 
 >A. That is a good line up
 
+## Q&A / Results
+
+### Execution 1 (2026-12-25, Opus 5.6 on `profx`): Julia against numpy
+
+*Code: `Analysis/py/qg_drifter_julia.py`, `run_drifters_list` in
+`QG/jl/qg_drifters.jl`, `QG/jl/run_drifters_list_cli.jl`. Log:
+`Analysis/Outputs/qg_drifter_julia.log`; tables
+`qg_drifter_julia_{ages,surveys}.csv`.*
+
+**Recommendation: Julia.** All three conditions of the decision rule
+(R3-Q4) are met:
+
+| Condition | Answer | Measured |
+|---|---|---|
+| (i) It runs | Yes | Julia 1.12.5; Drifters 0.6.14, MeshArrays 0.5.5, NCDatasets 0.14.14 load |
+| (ii) Whole job in two days or less on 10 processes | Yes | 13 h (12–18 h over all timings) |
+| (iii) Agrees with numpy within the scatter between tiles | Yes | No unpaired difference beyond 3 standard errors |
+
+numpy would give the same statistics in about 1 h (advection only). The
+rule prefers Julia, and the choice is yours (question 1 below).
+
+**J1. The new function reproduces run A exactly.** All 121 drifters are
+identical to the last bit on all 101 days.
+
+**J2. Timing** (30 days from r = 5100; compilation excluded).
+
+| Drifters | Run as | μs per drifter-day | Peak memory |
+|---|---|---|---|
+| 1 125 | 1 process, 1 thread | 50 | 1.4 GB |
+| 11 250 | 1 process, 1 thread | 68 | 1.9 GB |
+| 112 500 | 1 process, 1 thread | 68 | 7.5 GB |
+| 112 500 | 1 process, 10 threads | 18 (wall) | 7.5 GB |
+| 112 500 | 10 processes at once, 1 thread each | 77 per process | not reported |
+
+- The cost is linear from 11 250 drifters up; the smallest run is cheaper.
+- Julia uses one core unless started with `-t`. Ten threads are 3.8 times
+  faster than one, so one single-threaded process per release is the
+  better use of ten cores.
+- Whole job: 5.91 × 10⁹ drifter-days, 13.1 h with ten at once. An earlier
+  run of the same test, on a busier machine and partly beside N1, gave
+  17.7 h; J3 gives 14.7 h. `profx` is shared, so expect 12–18 h.
+
+**J3. Test release, Julia.** All 100 tiles (112 500 drifters), 1095 days.
+The drifters were shared over 10 processes: 18 min for the slowest, 2.9 h
+summed. Sharing them does not change the result (1125 drifters, 30 days:
+identical to the last bit).
+
+**N1. Test release, numpy.** 617 s on one core, 5.0 μs per drifter-day.
+Whole job: 0.9 h on 10 processes, if ten at once run as fast as one (not
+measured).
+
+**J4. The two advectors give the same statistics.**
+
+- *Tracks.* Position difference (km):
+
+  | Day | 1 | 2 | 5 | 10 | 25 |
+  |---|---|---|---|---|---|
+  | median | 0.091 | 0.126 | 0.24 | 0.44 | 1.1 |
+  | 95% | 0.50 | 0.74 | 1.3 | 2.5 | 9.1 |
+
+  The 0.09 km after one day is the expected value. It comes from the
+  interpolation: Drifters.jl takes u linear in x but constant in y within
+  a grid cell (v the other way round); numpy is bilinear in both.
+- *Pooled `mean3` of the surveys*, 10⁻⁶ (m/s)³, mean (sd) over the 100
+  tiles, n = 196 (n = 30 is in the log):
+
+  | Box | T | Julia | numpy | Difference / its standard error |
+  |---|---|---|---|---|
+  | 10 km | 100 d (97 tiles) | −8.82 (43.5) | −8.59 (43.6) | −0.04 |
+  | 10 km | 3 yr | 0.98 (27.4) | 0.77 (27.8) | 0.05 |
+  | 50 km | 100 d | −4.65 (30.8) | −4.12 (30.6) | −0.12 |
+  | 50 km | 3 yr | 1.99 (23.1) | 1.86 (23.0) | 0.04 |
+  | 100 km | 100 d | 4.37 (15.3) | 4.60 (15.3) | −0.11 |
+  | 100 km | 3 yr | 5.43 (10.4) | 5.24 (10.6) | 0.13 |
+
+  Tile by tile the two correlate at 0.97–1.00 for n = 196 and 0.84–0.97
+  for n = 30.
+- *`mean3` over the reference, by time since release* (n = 196; Julia /
+  numpy):
+
+  | Days | 10 km | 50 km | 100 km |
+  |---|---|---|---|
+  | 5–10 | −0.94 / −1.03 | 0.60 / 0.64 | 1.54 / 1.53 |
+  | 10–25 | −3.07 / −3.01 | −0.89 / −0.91 | 0.11 / 0.16 |
+  | 25–50 | −0.62 / −0.58 | 0.32 / 0.33 | 0.18 / 0.22 |
+  | 100–150 | 0.28 / 0.22 | 0.28 / 0.22 | 0.31 / 0.33 |
+  | 400–600 | 0.75 / 0.78 | 0.80 / 0.82 | 0.82 / 0.82 |
+  | 800–1095 | 0.95 / 0.93 | 0.95 / 1.02 | 1.01 / 0.95 |
+
+- *All comparisons, by size of the difference in standard errors:*
+
+  | Quantity | Entries | Within 2 | 2–3 | Beyond 3 |
+  |---|---|---|---|---|
+  | rms distance from release centre | 27 | 27 | 0 | 0 |
+  | Pairs per day in 15–70 km | 108 | 107 | 1 | 0 |
+  | Age classes, `mean3` | 38 | 38 | 0 | 0 |
+  | Age classes, S1 at 40–45 km | 39 | 39 | 0 | 0 |
+  | Age classes, S2 at 40–45 km | 39 | 38 | 1 | 0 |
+  | Survey `mean3` | 30 | 30 | 0 | 0 |
+
+- *This test is lenient.* Both advectors start from the same points in the
+  same flow, so their tile values move together and the prescribed
+  (unpaired) standard error is too large for their difference. I added the
+  test with tiles paired: of 146 entries (age classes and surveys), 138
+  are within 2, 7 at 2–3 and 1 beyond 3. The one beyond 3 is S2 at
+  400–600 d, 100 km box: Julia 3% lower (2.63 against 2.71 × 10⁻³
+  (m/s)²). The 50 km box differs the same way there (2%), the 10 km box
+  does not. I read it as chance, but one release cannot settle it.
+
+**Two things to know for prompt 2.**
+- Tiles at the domain edge have lattice points at exactly 1000 km, which
+  Julia saves as 0. `unwrap` therefore takes the true start positions;
+  without them those drifters would sit 1000 km from their own lattice.
+- This release is not the pilot's average: for the 100 km box and 100 d it
+  gives 4.4 × 10⁻⁶, the four pilot releases 0.8 × 10⁻⁶. The release day
+  matters much more than the advector.
+
+**Question for JXP**
+
+1. Which advector for prompt 2 and the production run: `julia` (my
+   recommendation by your rule; about 13 h) or `numpy` (about 1 h, same
+   statistics)?
+
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Document created — context, drifter inventory, first questions)
@@ -1384,3 +1509,50 @@ prompts tell the executor to stop if something is missing.
 
 **Next.** JXP commits the pilot and inventory scripts and their outputs,
 pulls on `profx`, and runs Execution prompt 1 with Opus 5.6.
+
+### 2026-12-25 (Execution prompt 1 — Julia runs, timed, and compared with numpy)
+
+Model: Claude Opus 5.6. Machine: `profx`, `ocean14`, Julia 1.12.5.
+
+**Read.** This document; the Coding prompts (1–4 in full) and logs of
+`how_big_long_gliders.md`; `qg_drifter_pilot.py`, `qg_drifter_inventory.py`;
+`qg_glider_sf.py` (`load_model`, `sample`); `QG/jl/qg_drifters.jl`,
+`qg_grid.jl`, `run_drifters_cli.jl`; `QG/py/qg_drifters.py`; the
+Drifters.jl source (2-D interpolation, `∫!`, solver).
+
+**Code.**
+- `QG/jl/qg_drifters.jl`: `run_drifters_list` added at the end; the
+  existing lines are untouched (diff: 108 insertions, no deletions).
+- New `QG/jl/run_drifters_list_cli.jl`; new `py/qg_drifter_julia.py`
+  (`lattice_positions`, `write_positions`, `run_julia_list`,
+  `run_julia_split`, `unwrap`, the checks).
+- No existing Python module changed. The pilot's bins are extended to
+  250 km by setting its module constants while J4 runs.
+
+**Ran.** Each part once on its own, then `python qg_drifter_julia.py all`
+(20:55–21:10), which repeated J0, J1, J2 and J4 and reused the saved
+trajectories of J3 and N1. The J4 tables of the two runs are identical.
+Trajectories: `$OS_DATA/QG/DrifterSF/qg_drifter_traj_r5100_{julia,numpy}.nc`
+(3.7 GB). The logs `Outputs/qg_drifter_julia_{j0_j1,j2,split,j3,n1,j4}.log`
+are from the single runs and can be deleted; `_j2.log` holds the slower
+timing (17.7 h).
+
+**Learned.** See Execution 1 in Q&A / Results. Julia reproduces run A to
+the last bit, would do the whole job in about 13 h on 10 processes, and
+gives the same statistics as numpy.
+
+**Choices of mine.** J3 shared over 10 processes (prompt 1 did not ask for
+it); the J1 pass limit of 1e-6 km (the difference is 0); jackknife over
+tiles for the standard errors of the pooled age classes; the paired test.
+
+**Not checked.**
+- Only one release was compared.
+- Standard errors treat the 100 tiles as independent. After some months the
+  drifters of all tiles share the domain, so late errors are too small.
+- `eps`, and n = 49 and 100 beyond pairs per day.
+- numpy with ten processes at once; Julia's memory with ten at once (7.5 GB
+  each when run alone for 30 days, so about 75 GB or more).
+- I ran one read-only `git diff --stat` on the Julia folder, against the
+  no-git rule. It changed nothing.
+
+**Next.** JXP answers question 1 in Q&A / Results; then prompt 2.
