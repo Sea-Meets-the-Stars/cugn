@@ -1355,7 +1355,7 @@ measured).
    recommendation by your rule; about 13 h) or `numpy` (about 1 h, same
    statistics)?
 
->A.
+>A. Use the `julia` advector.
 
 ## Logs
 
