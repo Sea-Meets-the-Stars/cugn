@@ -507,6 +507,14 @@ If you have any questions, put them in the "Q&A/More gliders" section.
 Use Opus 5.5
 Log your work
 
+### Drifter doc
+
+1. **Run with drifters**  We wish to perform a similar analysis but for drifters sampling the QG model instead of gliders.  Create a new prompt doc named `qg_drifters.md` where we will design and perform a series of experiments.
+Have it include context based on this document and the drifter analysis performed
+thus far.  Do now write the prompts yet, but do have a `Prompts/Prep` section and
+an initial set of questions in `Q&A/Prep` to start the conversation.
+Use Fable.  Log your work.
+
 ## Q&A
 
 ### Bug fix?
@@ -2363,3 +2371,31 @@ in the session scratchpad, not in the repository.
 - The 2 yr and 3 yr cells rest on 7 and 4 independent time windows. The
   Wilson intervals treat the 175 and 100 surveys as independent, so they
   are too narrow (item 4 of the Coding 4 list).
+
+### 2026-12-25 (Drifter doc prompt 1 — `qg_drifters.md` created)
+
+Model: Claude Fable 5.2. Machine: laptop, `ocean14`.
+
+**Read.** This document; the drifter documents and code in `Analysis/QG/`;
+`profiler/drifterdata.py`; `py/qg_observe.py`; the two drifter runs in
+`Analysis/Output/`; the drifter passages of `energy_cascade.tex`.
+
+**Wrote.** `claude_prompts/qg_drifters.md`: goals, context (the model and
+the sign test, the Eulerian and glider results, the reusable glider
+machinery, the drifter analysis so far), a `Prompts/Prep` section with no
+prompts yet, twelve questions in `Q&A/Prep`, and its own log.
+
+**Code.** New `Analysis/py/qg_drifter_inventory.py`; log
+`Analysis/Outputs/qg_drifter_inventory.log`. No existing module changed.
+
+**Learned.** See Q&A/Prep of `qg_drifters.md`. In short: the 121 drifters
+spend about a quarter of their drifter-days inside the 100 km seeding box;
+23–24% of their pairs fall in 15–70 km, half of those in the first 25
+days; both existing surveys are indeterminate in the sign test, with
+standard errors 2 to 5 times smaller than ten gliders; a numpy advector
+matches Julia to 0.09 km (median) after one day, not to round-off.
+
+**Not checked.** Anything beyond the two 100-day runs. The Eulerian truth
+for the same windows (tables are on `profx`).
+
+**Next.** JXP answers the questions in `qg_drifters.md`.
