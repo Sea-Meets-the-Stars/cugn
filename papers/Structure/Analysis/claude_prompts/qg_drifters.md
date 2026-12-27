@@ -616,6 +616,20 @@ finished; 5; 6.*
      bear on, with the measured number beside each.
    - Add the final log entry.
 
+7. **Report doc**  Please convert your summary into a report document.  It should be a single document with the following sections:
+    - Introduction
+    - Methods
+    - Data
+    - Results
+    - Discussion
+    - Conclusion
+    - References
+    
+    Include figures.
+    Call it `qg_drifters_report.md`
+    Use Fable.  Log your work
+
+
 ## Q&A
 
 ### Prep
