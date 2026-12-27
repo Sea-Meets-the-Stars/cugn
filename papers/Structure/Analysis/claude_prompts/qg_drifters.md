@@ -2373,3 +2373,40 @@ against 0.024, 100 km box).
 
 **Next.** JXP: the five points under "What remains before this can go into
 the paper".
+
+### 2026-12-27 (Execution prompt 7 — report document)
+
+Models: Claude Fable 5.2 wrote the report, as asked, as a subagent of the
+Opus 5.6 session. Opus 5.6 briefed it, checked it and edited it. Machine:
+`profx`.
+
+**Read.** This document (no open questions, no new answers); the tables and
+logs of Executions 4 and 5; the paper draft (PDF of 2026-11-13).
+
+**Written.** `claude_reports/qg_drifters_report.md`, beside the earlier
+reports: Introduction, Methods, Data, Results, Discussion, Conclusion,
+References; three tables of results, all eight `fig_drifter_*` figures
+(linked from `Figures_new/`). No new analysis; no code; no other file changed.
+
+**Checked (Opus).** All 75 drifter cells of Table 1 against
+`qg_drifter_howbig_rates.csv` (no mismatch); the eight figure links; the
+other quoted numbers I compared against the tables and Executions 1–5; the
+references taken from the paper against its list. I corrected six passages:
+the timing of the bias against S1, the source of the statement on raw S3 (the
+pilot), "about three times" (2.5 to 3), the spin-up, the effect of n, and the
+status of the two failed checks.
+
+**New in the report, from existing columns.** The mean survey value over the
+reference (`x_ratio`), and `bmean` *with* the 100-pair rule: 0.82 at 2 yr and
+0.03 at 3 yr (196 drifters, 100 km box).
+
+**Not checked.**
+- Numbers of the validation section come from this document, not from a
+  second look at the logs.
+- Forget (2021), the Drifters.jl reference, was looked up by the subagent
+  only. MeshArrays.jl has no formal citation. Gutierrez-Villanueva et al.
+  (2025) has no volume or pages in the paper's list.
+- Quotations from the paper against the current `.tex`.
+
+**Next.** JXP reads the report. The five points under "What remains before
+this can go into the paper" are still open.
