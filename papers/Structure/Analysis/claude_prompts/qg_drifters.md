@@ -1488,21 +1488,21 @@ production, as the pilot warned.
 1. Do you accept E2 and E3 as explained and approve the production run
    (prompt 3)? I recommend yes.
 
->A.
+>A.  Yes
 
 2. Day-0 pairs exactly on a bin edge: leave them to round-off (my
    recommendation; the pooled `mean3` moved by at most 0.5%, for n = 30
    and 49 only), or fix the bin with a small tolerance, which changes the
    engine?
 
->A.
+>A. Leave them to round-off.
 
 3. Prompt 3 tests `--k 52 53` with 1 and with 10 processes before the
    launch. Both are 1095-day releases, about 2.2 h each on one process.
    May I use k = 1 and 2 (100 and 200 days) instead? I recommend yes; it
    tests the same code in far less time.
 
->A.
+>A.  Use your Recommendation.
 
 ## Logs
 
