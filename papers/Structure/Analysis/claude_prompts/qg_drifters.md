@@ -1357,6 +1357,153 @@ measured).
 
 >A. Use the `julia` advector.
 
+### Execution 2 (2026-12-25, Opus 5.6 on `profx`): the engine and its checks
+
+*Code: `Analysis/py/qg_drifter_sf.py`, `qg_drifter_sf_m1_note.py`. Log:
+`Analysis/Outputs/qg_drifter_sf_checks.log`; tables
+`qg_drifter_sf_{ages,pairs,under}.csv`. Advector: `julia`, as you chose.*
+
+**Three checks pass; E2 and E3 fail against their stated limits.** I
+changed neither the limits nor the engine. I think both failures come from
+the limits and not from errors in the engine. Please judge (questions 1
+and 2).
+
+| Check | Result | Main numbers |
+|---|---|---|
+| E1. Pair engine against the inventory | **PASS** | All counts, `mean3` and `eps` as given in the prompt, runs A and B; 1.2e-13 relative to the inventory's own loop |
+| E2. Day 0 against full sampling | **FAIL** | S2 ratio 0.838–1.020 per bin (expected 0.95–1.0 in every bin); the other parts are as expected |
+| E3. The pilot, reproduced | **FAIL** | Positions agree (6.7e-11 km after 25 days; limit 1e-3 km); `mean3` differs by up to 4.9e-3 relative (limit 1e-3) |
+| E4. Determinism | **PASS** | k = 53 advected by one and by eight Julia processes: sums identical to the last bit |
+| E5. Three surveys by a double loop | **PASS** | Counts identical in all bins; sums to 8.4e-13 relative (limit 1e-10) |
+
+**E2: what fails and why.** Lattice over full sampling, 5300 tile-days.
+"Mean r alone" is the ratio expected only because the pairs of the lattice
+have another mean separation within the bin.
+
+| Bin (km) | S2 ratio | Mean r, lattice / full (km) | Mean r alone |
+|---|---|---|---|
+| 15–20 | **0.838** | 16.56 / 17.98 | 0.873 |
+| 20–25 | 0.993 | 23.36 / 23.01 | 1.022 |
+| 25–30 | 0.983 | 27.74 / 27.53 | 1.010 |
+| 30–35 | 0.980 | 32.53 / 32.48 | 1.002 |
+| 35–40 | **1.020** | 38.77 / 37.56 | 1.042 |
+| 40–45 | 0.992 | 43.15 / 42.73 | 1.012 |
+| 45–50 | 0.990 | 47.84 / 47.52 | 1.007 |
+| 50–55 | **1.002** | 53.38 / 52.40 | 1.019 |
+| 55–60 | 0.969 | 56.65 / 57.62 | 0.984 |
+| 60–65 | 0.975 | 61.84 / 62.67 | 0.989 |
+| 65–70 | 0.986 | 67.52 / 67.47 | 1.000 |
+
+- On day 0 a regular lattice has only a few distinct separations per bin.
+  With that effect divided out, all bins lie at 0.959–0.986 (mean 0.978),
+  inside the expected range.
+- The other parts are as expected: S1/√S2 = −0.00001 ± 0.00004; `duL3_c`
+  ratio 0.952 ± 0.010 (expected 0.85–1.0); correlation 0.977.
+
+**E3: what fails and why.**
+- 9 of the 300 surveys differ by more than 1e-3 (five with n = 30, four
+  with n = 49).
+- On day 0, 190 lattice pairs lie exactly on a 5 km bin edge, and round-off
+  in the start positions decides their bin. On the later days compared, no
+  pair changes bin.
+- Without day 0 all 300 surveys agree to 6.7e-11.
+- It is not chaotic growth: the tracks still agree to 2.4e-8 km on day 99.
+- Neither bin is more correct than the other. It affects only n = 30 and
+  49, on one day.
+
+**M1. Time and memory.**
+
+| Release | Days | Julia | Sampling and pair sums | Peak memory |
+|---|---|---|---|---|
+| k = 53, one process | 1095 | 7330 s | 426 s | Julia 9.5 GB, Python 6.2 GB |
+| k = 21 | 1095 | 10 611 s (prompt 1, summed over ten processes) | 673 s (summed over eight) | Python 6.2 GB (parent) |
+
+- Production on 10 processes: **11 h** at this run's Julia speed
+  (59.6 μs per drifter-day), **14 h** at the speed with ten at once
+  (76.8 μs, prompt 1). Pair sums are 0.9 h of that. File writing is not
+  included.
+- *k = 53 is not a 100-day release.* Prompt 2 says "k = 53 (100 days)", but
+  by the design (r = 7200 − 100 k) k = 53 starts on day 1900 and runs 1095
+  days; the 100-day release is k = 1. I copied the label, so the M1 line
+  first printed in the log is wrong ("100 days", "4.26 s per day"); the
+  correction (0.39 s per day) is at the end of the log and in the code.
+  E4 is therefore a longer test than planned.
+
+**M2. Release k = 21 (100 tiles) beside the pilot (4 releases × 25 boxes).**
+Findings 1, 2 and 4 of the pilot hold: the bias, the pair counts and
+the failing 100-pair rule. The full tables are in the log.
+
+*a) `mean3` over the reference by time since release* (n = 196; k = 21 with
+jackknife standard error | pilot):
+
+| Days | 10 km | 50 km | 100 km |
+|---|---|---|---|
+| 5–10 | −0.94 (3.08) \| −7.14 | 0.60 (0.90) \| −1.33 | 1.54 (0.41) \| 1.10 |
+| 10–25 | −3.07 (1.72) \| −6.85 | −0.89 (0.56) \| −1.14 | 0.11 (0.29) \| −0.10 |
+| 25–50 | −0.62 (1.03) \| −2.27 | 0.32 (0.41) \| −0.44 | 0.18 (0.23) \| −0.00 |
+| 50–75 | −0.07 (0.59) \| −0.72 | 0.25 (0.26) \| 0.29 | 0.86 (0.15) \| 0.49 |
+| 100–150 | 0.28 (0.30) \| 0.72 | 0.28 (0.14) \| 0.57 | 0.31 (0.10) \| 0.67 |
+| 200–300 | 0.68 (0.27) \| 1.27 | 0.63 (0.07) \| 0.76 | 0.68 (0.05) \| 0.79 |
+| 400–600 | 0.75 (0.03) \| 0.83 | 0.80 (0.03) \| 0.87 | 0.82 (0.03) \| 0.91 |
+| 800–1095 | 0.95 (0.03) \| 0.91 | 0.95 (0.04) \| 0.88 | 1.01 (0.03) \| 0.87 |
+
+S1 at 40–45 km (100 km box) falls from 1.36 cm/s at 5–10 d to 0.37 at
+100–150 d and 0.07 at 400–600 d (pilot 1.36, 0.36, 0.06). The ratios agree
+with those of prompt 1 (same trajectories, the pilot's pair code) to
+1.6e-14.
+
+*b) Pairs per day in 15–70 km*, n = 196 (k = 21 | pilot):
+
+| Day | 10 km | 50 km | 100 km |
+|---|---|---|---|
+| 0 | 0 \| 0 | 15 750 \| 15 750 | 12 408 \| 12 408 |
+| 10 | 5399 \| 5519 | 11 343 \| 11 306 | 8082 \| 8061 |
+| 25 | 6643 \| 7738 | 7913 \| 7796 | 5200 \| 5260 |
+| 100 | 4616 \| 4847 | 2476 \| 2680 | 1714 \| 1799 |
+| 365 | 501 \| 478 | 365 \| 376 | 332 \| 336 |
+| 1094 | 105 \| 105 | 100 \| 100 | 99 \| 97 |
+
+*c) Fraction of surveys failing the 100-pair rule* (k = 21 | pilot):
+
+| Box | n | 100 d | 182 d | 365 d | 730 d | 1095 d |
+|---|---|---|---|---|---|---|
+| 10 km | 30 | 0.87 \| 0.85 | 0.99 \| 0.97 | 1 \| 1 | 1 \| 1 | 1 \| 1 |
+| 10 km | 49 | 0.63 \| 0.54 | 0.66 \| 0.64 | 1.00 \| 0.99 | 1 \| 1 | 1 \| 1 |
+| 10 km | 100 | 0.55 \| 0.46 | 0.53 \| 0.42 | 0.70 \| 0.60 | 1 \| 1 | 1 \| 1 |
+| 10 km | 196 | 0.51 \| 0.42 | 0.48 \| 0.38 | 0.47 \| 0.37 | 0.49 \| 0.44 | 0.97 \| 0.95 |
+| 50 km | 30 | 0.74 \| 0.61 | 0.99 \| 0.99 | 1 \| 1 | 1 \| 1 | 1 \| 1 |
+| 50 km | 49 | 0.02 \| 0.01 | 0.60 \| 0.54 | 1 \| 1 | 1 \| 1 | 1 \| 1 |
+| 50 km | 100 | 0 \| 0 | 0 \| 0 | 0.55 \| 0.45 | 1 \| 1 | 1 \| 1 |
+| 50 km | 196 | 0 \| 0 | 0 \| 0 | 0 \| 0 | 0.10 \| 0.09 | 0.94 \| 0.94 |
+| 100 km | 30 | 0.92 \| 0.94 | 1 \| 1 | 1 \| 1 | 1 \| 1 | 1 \| 1 |
+| 100 km | 49 | 0.09 \| 0.06 | 0.87 \| 0.85 | 1 \| 1 | 1 \| 1 | 1 \| 1 |
+| 100 km | 100 | 0 \| 0 | 0 \| 0 | 0.64 \| 0.58 | 1 \| 1 | 1 \| 1 |
+| 100 km | 196 | 0 \| 0 | 0 \| 0 | 0 \| 0 | 0.08 \| 0.15 | 0.97 \| 0.95 |
+
+So most designs will count as indeterminate at 2 and 3 yr in the
+production, as the pilot warned.
+
+**Questions for JXP**
+
+1. Do you accept E2 and E3 as explained and approve the production run
+   (prompt 3)? I recommend yes.
+
+>A.
+
+2. Day-0 pairs exactly on a bin edge: leave them to round-off (my
+   recommendation; the pooled `mean3` moved by at most 0.5%, for n = 30
+   and 49 only), or fix the bin with a small tolerance, which changes the
+   engine?
+
+>A.
+
+3. Prompt 3 tests `--k 52 53` with 1 and with 10 processes before the
+   launch. Both are 1095-day releases, about 2.2 h each on one process.
+   May I use k = 1 and 2 (100 and 200 days) instead? I recommend yes; it
+   tests the same code in far less time.
+
+>A.
+
 ## Logs
 
 ### 2026-12-25 (Document created — context, drifter inventory, first questions)
@@ -1556,3 +1703,38 @@ tiles for the standard errors of the pooled age classes; the paired test.
   no-git rule. It changed nothing.
 
 **Next.** JXP answers question 1 in Q&A / Results; then prompt 2.
+
+### 2026-12-25 (Execution prompt 2 — the engine, checks E1–E5, M1 and M2)
+
+Model: Claude Opus 5.6. Machine: `profx`, `ocean14`, Julia 1.12.5.
+
+**Read.** This document again, with JXP's answer (advector `julia`).
+
+**Code.** New `py/qg_drifter_sf.py` (`releases`, `advect`, `pair_sums_day`,
+`run_release`, `survey_stats`, the checks) and `py/qg_drifter_sf_m1_note.py`
+(corrects one line of the log). No existing module changed.
+
+**Ran.** `python qg_drifter_sf.py checks`, 21:29–23:39 (130 min, nearly all
+of it k = 53 on one Julia process); then `qg_drifter_sf_m1_note.py`.
+
+**Learned.** See Execution 2 in Q&A / Results.
+- E1, E4, E5 pass. E2 and E3 fail against their stated limits: the few
+  distinct separations of a lattice on day 0 (E2), and day-0 pairs exactly
+  on a bin edge (E3). Limits and engine were not changed.
+- Production: 11–14 h on 10 processes, without file writing.
+- Release k = 21 confirms the pilot's bias, pair counts and failing
+  100-pair rule.
+- k = 53 is a 1095-day release, not 100 days as prompt 2 says.
+
+**Not checked.**
+- E4 compares one Julia process with eight, not two runs of the same
+  configuration; and only k = 53.
+- After the label correction in `qg_drifter_sf.py` (`finish_e4_m1`) the
+  checks were not run again. Only two printed values are affected.
+- Writing the Level-0 files (time, size): prompt 3.
+- Memory with ten releases at once. From the single run, at most about
+  16 GB each (Julia 9.5, Python 6.2), 160 GB in all, of 755 GB.
+- The jackknife errors treat the 100 tiles as independent; at late times
+  they are too small.
+
+**Next.** JXP answers questions 1–3 of Execution 2; then prompt 3.
