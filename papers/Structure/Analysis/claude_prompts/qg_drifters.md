@@ -157,6 +157,132 @@ resolve the ambiguity. This rests on two surveys.
 **Seen in passing, not changed.** In `qg_observe.run_one` the drifter box
 uses `qg_xt['x']` for `box_center_y`. Harmless for A and B (x = y = 450).
 
+### Results: drifters
+
+*Written 2026-12-27 (Execution prompt 6) from Executions 1–5 in Q&A /
+Results; no new analysis. Tables: `Outputs/qg_drifter_howbig_*.csv`.
+Figures: `Figures_new/fig_drifter_*.png`.*
+
+Fraction of surveys that establish the positive sign / report the wrong
+(negative) one (`mean3`, one-sided 95%, 25-day batches). The box is the
+seeding box; the drifters then leave it. 4300–5300 surveys per drifter cell.
+*Lead*: all pairs of the survey pooled, with the 100-pair rule. *`bmean`*:
+the mean of the batch values, without the rule.
+
+| Design | Estimate | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| Full, 100 km | | 0.18 / 0.01 | 0.29 / 0.01 | 0.47 / 0.00 | 0.72 / 0.00 | 0.84 / 0.00 |
+| 10 gliders, 100 km | | 0.12 / 0.02 | 0.19 / 0.02 | 0.28 / 0.01 | 0.44 / 0.00 | 0.59 / 0.00 |
+| 50 gliders, 100 km | | 0.14 / 0.02 | 0.23 / 0.01 | 0.37 / 0.01 | 0.60 / 0.00 | 0.75 / 0.00 |
+| 30 drifters, 10 km | lead | 0.01 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.01 / 0.04 | 0.01 / 0.06 | 0.01 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 49 drifters, 10 km | lead | 0.02 / 0.10 | 0.04 / 0.10 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.00 / 0.04 | 0.01 / 0.06 | 0.02 / 0.03 | 0.05 / 0.00 | 0.02 / 0.00 |
+| 100 drifters, 10 km | lead | 0.03 / 0.14 | 0.05 / 0.19 | 0.07 / 0.18 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.00 / 0.04 | 0.01 / 0.05 | 0.03 / 0.02 | 0.14 / 0.00 | 0.26 / 0.00 |
+| 196 drifters, 10 km | lead | 0.03 / 0.15 | 0.06 / 0.20 | 0.10 / 0.28 | 0.14 / 0.30 | 0.02 / 0.02 |
+| | `bmean` | 0.00 / 0.04 | 0.01 / 0.05 | 0.04 / 0.01 | 0.20 / 0.00 | 0.37 / 0.00 |
+| 30 drifters, 50 km | lead | 0.03 / 0.04 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.03 / 0.06 | 0.03 / 0.05 | 0.04 / 0.02 | 0.01 / 0.00 | 0.00 / 0.00 |
+| 49 drifters, 50 km | lead | 0.07 / 0.19 | 0.05 / 0.09 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.03 / 0.06 | 0.04 / 0.04 | 0.09 / 0.02 | 0.12 / 0.00 | 0.03 / 0.00 |
+| 100 drifters, 50 km | lead | 0.07 / 0.22 | 0.11 / 0.36 | 0.09 / 0.20 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.03 / 0.06 | 0.04 / 0.04 | 0.14 / 0.00 | 0.45 / 0.00 | 0.65 / 0.00 |
+| 196 drifters, 50 km | lead | 0.07 / 0.23 | 0.11 / 0.38 | 0.18 / 0.51 | 0.21 / 0.51 | 0.01 / 0.03 |
+| | `bmean` | 0.02 / 0.06 | 0.04 / 0.03 | 0.17 / 0.00 | 0.63 / 0.00 | 0.86 / 0.00 |
+| 30 drifters, 100 km | lead | 0.01 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.06 / 0.03 | 0.08 / 0.02 | 0.07 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 49 drifters, 100 km | lead | 0.11 / 0.04 | 0.03 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.08 / 0.03 | 0.11 / 0.02 | 0.19 / 0.01 | 0.17 / 0.00 | 0.04 / 0.00 |
+| 100 drifters, 100 km | lead | 0.12 / 0.06 | 0.20 / 0.09 | 0.09 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 |
+| | `bmean` | 0.08 / 0.03 | 0.14 / 0.01 | 0.37 / 0.00 | 0.72 / 0.00 | 0.83 / 0.00 |
+| 196 drifters, 100 km | lead | 0.13 / 0.07 | 0.22 / 0.12 | 0.32 / 0.20 | 0.35 / 0.20 | 0.01 / 0.01 |
+| | `bmean` | 0.09 / 0.03 | 0.16 / 0.01 | 0.51 / 0.00 | 0.94 / 0.00 | 0.99 / 0.00 |
+
+What the drifter analysis taught us:
+
+- **With the lead choices no drifter design establishes the sign.** The best
+  is 0.35 (196 drifters, 100 km box, 2 yr), against a target of 0.90; full
+  sampling of the box gives 0.72.
+- **Drifters report the wrong sign; gliders almost never do.** 196 drifters
+  from a 50 km box report a negative cascade in 0.51 of 1 yr surveys, and
+  from a 100 km box in 0.20. Ten gliders: 0.01.
+- **The cause is a bias in the first months after release.** The pairs
+  separate on average (S1 at 40–45 km peaks at 0.27 of √S2 for the 100 km
+  box, 0.97 for the 10 km box). At 10–25 days `mean3` is −0.1, −0.9 and −3.1
+  times the truth for the 100, 50 and 10 km boxes; even at 200–300 days it is
+  only 0.75, 0.67 and 0.49.
+- **More drifters do not remove the bias; they add confidence in it.** From
+  a 50 km box at 182 d, without the rule, the wrong-sign rate rises from
+  0.31 with 49 drifters to 0.38 with 196. The batch error is 0.11–0.31 of
+  the true scatter for 196 drifters at 1 yr or longer.
+- **The drifters disperse and the pairs run out.** From a 100 km box, 196
+  drifters have 12 408 pairs a day in 15–70 km at release, 331 after a year
+  and 98 after three. At 3 yr 0.95–1.00 of all surveys fail the 100-pair
+  rule, in every design.
+- **A large box is better than a small one.** At 1 yr with 196 drifters the
+  positive rate is 0.10, 0.18 and 0.32 for 10, 50 and 100 km (lead). Boxes
+  above 100 km were not tried.
+- **How the batches are combined decides the answer.** `bmean` without the
+  rule gives the crowded early days less weight and reaches 0.94 at 2 yr and
+  0.99 at 3 yr (196 drifters, 100 km box; 0.82 and 0.96 at the 99% level). It
+  is the only design of the 60 that passes 0.90.
+- **That is a measurement of the domain, not of the box.** After 2 yr the
+  drifters are about 570 km (rms) from their release. Over 100 days `mean3`
+  of a drifter survey has a correlation of only 0.12 with full sampling of
+  its own tile (100 km box, 196 drifters).
+
+**Not checked.**
+
+- Why `mean3` levels off at 0.89 ± 0.01 of the truth after 800 days. About 5%
+  comes from interpolation and the lattice (E2, day 0); the rest is
+  unexplained. Gliders are also 5–10% low.
+- How many independent surveys there are at 2 and 3 yr. The `bmean` rates
+  there rest on 46 and 43 releases, 100 days apart and so overlapping, of one
+  model run in one 1000 km domain. The quoted 68% intervals (half-width at
+  most 0.008) are too narrow.
+- Checks E2 and E3 failed their stated limits. The causes are understood
+  (few distinct separations in a lattice; day-0 pairs on a bin edge) and JXP
+  accepted them.
+- Ways to avoid the bias were not tried: leaving out the first months, other
+  weights, repeated releases, boxes above 100 km. Nor was the cause of the
+  negative median `duL3_c` beyond 200 km.
+- Real drifters: no position or velocity noise, no drogue loss, model
+  velocities instead of differenced positions, upper layer of one model.
+
+**What remains before this can go into the paper.**
+
+1. JXP decides which estimate the paper quotes. `pooled` with the rule was
+   fixed beforehand as the lead. `bmean` was fixed beforehand as the second
+   estimate; quoting only its 0.94 would be choosing by the outcome. I
+   suggest quoting both.
+2. An error on the 2 and 3 yr rates that allows for overlapping releases, or
+   a sentence saying that they come from one model run.
+3. The paper uses 121 drifters at 10 km spacing on a 100 km box; the nearest
+   designs here have 100 and 196. Either quote those, or run 121. At 100 d
+   the two agree within 0.01 in both rates.
+4. A decision on which figure goes in. I suggest `fig_drifter_vs_full.png`,
+   with `fig_drifter_bias.png` for the cause.
+5. The sentences below. Nothing in the paper was edited (R1-Q12).
+
+**Sentences of `energy_cascade.tex` that the results bear on.** The `.tex`
+file is not on `profx`. I quote from the compiled PDF of 2026-11-13
+(`~/Downloads/energy_cascade.pdf`); **check the wording against the current
+source.** Measured values are for `mean3`, 95%, 100 d, 100 km box, lead
+result, unless stated; "100 / 196" are the numbers of drifters.
+
+| Where | Sentence | Measured | Holds? |
+|---|---|---|---|
+| §4c | The drifters "disperse across much of the domain over the 100 days" | rms distance from the release centre 44 km on day 0, 205 km on day 99 | Yes; it is about a fifth of the domain's side |
+| §4c; also Fig. 10 caption | "though far more numerous — they provide only sparse, drifting coverage of any fixed region" | Pairs per day in 15–70 km fall from 3024 to 446 (100) and from 12 408 to 1761 (196) by day 99; for 121 drifters, 25–28% of drifter-days are inside the box (runs A and B) | Yes |
+| §4c | In realization A "the drifters return essentially zero" | Mean over 5300 surveys: 0.12 / 0.08 of the truth. Over 100 days, close to zero is what a drifter survey gives on average | Yes, but it is not particular to A: it is the bias |
+| §4c | "the cascade is present but missed" | Indeterminate in 0.82 / 0.80 of surveys, positive in 0.12 / 0.13, **negative in 0.06 / 0.07** | Incomplete: some surveys report the opposite sign |
+| §4c; also Fig. 11 caption | In realization B "both platforms track it" | Correlation with full sampling of the same tile and days: 0.12 (196) | Not in general: agreement as in B is mostly chance |
+| §4c | "whether a 100-day survey returns the right answer depends on the particular eddies it happens to sample" | Full sampling establishes the sign in only 0.18; for drifters there is a bias as well | Incomplete for drifters |
+| §4c; also Fig. 11 caption ("is not improved by the larger platform count") | "increasing the platform count from ten to 121 does not resolve the ambiguity" | Positive: 0.12 with ten gliders, 0.12 / 0.13 with drifters. Wrong sign: 0.02 with ten gliders, 0.06 / 0.07 with drifters | Yes, now with 5300 surveys instead of two; the wrong sign is 2.5 to 3 times as common |
+| §4c | "A single realistic survey … cannot reliably recover even the sign of the cascade" | At most 0.13 for any of the 12 drifter designs, 0.12 for ten gliders, 0.18 for full sampling | Yes. At 100 days this is mostly the box and the duration, not the platform |
+| §5 (Discussion, a heading only in this PDF) | "We take up what this implies for the design of future experiments in Section 5" | Drifters: 0.35 at best in 3 yr (lead); 0.94 with 196 drifters, 100 km box, 2 yr, `bmean` without the rule. Gliders: 30 in a 200 km box reach 0.94 at 2 yr | To be written |
+
 ## Code
 
 Follow these guidelines:
@@ -1518,6 +1644,371 @@ production, as the pilot warned.
 
 >A.  Use your Recommendation.
 
+### Execution 3 (2026-12-26, Opus 5.6 on `profx`): the production run, launched
+
+*Code: the production driver in `Analysis/py/qg_drifter_sf.py` (`run`,
+`write_release`, `pretest`); `Analysis/nohup_qg_drifter_sf.sh`.*
+
+**Finished 2026-12-27 05:51: 53 releases done, 0 failed, 12.5 h.** 53 files,
+31 GB in all. The pair counts of k = 1, 2, 21 and 53 equal those of the
+earlier tests. The contents of the other files have not been checked yet
+(prompt 4 does that first). The launch note below is kept as written.
+
+**The job is running.** Launched 2026-12-26 17:21, process id 1162488, log
+`Analysis/Outputs/qg_drifter_sf_run.log`. Expected end: 04:30–08:00 on
+2026-12-27 (11–14 h from M1, plus file writing). To check it: the log should
+end with `53 releases done, 0 failed`. If it stops early, run
+`nohup_qg_drifter_sf.sh` again; finished releases are skipped (this starts
+a new log, so copy the old one first).
+
+**Tests before the launch: all pass**
+(`Outputs/qg_drifter_sf_pretest.log`).
+
+| Test | Result |
+|---|---|
+| k = 1 and 2 with 1 and with 10 processes | Files identical (all variables, coordinates and attributes but the creation time) |
+| k = 21 from its file against the 30 survey values of prompt 1 | Mean and scatter agree to 7.7e-9 of the scatter (limit 1e-5) |
+| Second call | Skips the finished release |
+
+- *One stop on the way.* The first pretest stopped in the k = 21
+  comparison, before any number was compared. The fault was in my test: it
+  counted the tiles valid for Julia (98 for 10 km, n = 196, 100 d), while
+  the table of prompt 1 uses the tiles valid for both Julia and numpy (97).
+  I corrected the choice of tiles; the limit and the production code are
+  unchanged.
+- *Timing.* k = 1: 865 s and 834 s (1 and 10 processes); k = 2: 1622 s and
+  1639 s. That is somewhat slower per day than k = 53 in M1. Only two
+  releases ran in the 10-process test, so ten at once was not timed.
+- *Size.* 0.67 GB for a 1095-day release, 0.06 GB for 100 days; about
+  30–35 GB in all, by my estimate.
+
+### Execution 4 (2026-12-27, Opus 5.6 on `profx`): rates, bias, comparisons
+
+*Code: `Analysis/py/qg_drifter_howbig.py`. Log:
+`Analysis/Outputs/qg_drifter_howbig.log`; tables
+`qg_drifter_howbig_{realizations,rates,rates_byrelease,rates_releasescatter,mindesign,ages,pairs,paired,beside}.csv`.*
+
+**Lead result (`mean3`, pooled, 100-pair rule, 95%): no drifter design
+establishes the sign.** The best is 0.347 (68% interval 0.340–0.354): 196
+drifters, 100 km box, 2 yr. The same design reports the wrong sign in 0.203
+(0.197–0.209) of surveys.
+
+- *The wrong sign is common.* From a 50 km box, 196 drifters report a
+  negative cascade in 0.51 of 1 yr surveys, against 0.18 positive. More
+  drifters make this worse, not better (at 182 d: 0.09 with 49, 0.38 with
+  196; without the rule 0.31 and 0.38).
+- *The cause is the first months after release.* `mean3` is negative or
+  near zero until 50–200 days, depending on the box, and those days hold
+  most of the pairs. The batch-means error does not see it: it is 0.11–0.31
+  of the true scatter for n = 196 at 1 yr or longer.
+- *The mean of the batches behaves much better.* `bmean` without the rule
+  passes 0.90 with 196 drifters from a 100 km box: 0.942 (0.938–0.945) at
+  2 yr and 0.992 (0.991–0.993) at 3 yr, with no wrong sign in either. It is
+  the only design in the grid that does.
+- *That is not a measurement of the box.* After 2 yr the drifters are about
+  570 km (rms) from their release, so late batches sample the whole domain.
+  I think this is why it exceeds full sampling of the 100 km box (0.72, 0.84).
+- *With the rule, 3 yr is not usable:* 0.95–1.00 of all surveys are
+  under-sampled, in every design.
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| Level 0: 53 files, 53 finished lines, no errors; pairs in every file equal the run log | **PASS** |
+| K1. Rows: 292 800, 24 400 per design, no duplicates | **PASS** |
+| K2. Outcome columns against `sign_outcome` | **PASS**, no difference |
+| K3. The three E5 surveys by the double loop, batches included | **PASS**, 3.1e-8 relative or better (limit 1e-5) |
+| K4. 100 km, n = 196, 100 d, no rule, against the pilot | 0.131 positive (pilot 0.13), 0.070 negative (0.08): within the pilot's 68% interval |
+
+**Rates for `mean3`: positive / negative.** 4300–5300 surveys per cell; the
+Wilson 68% half-width is 0.008 or less.
+
+*Lead: `pooled`, with the rule, 95%*
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.01 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 49 | 0.02 / 0.10 | 0.04 / 0.10 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 100 | 0.03 / 0.14 | 0.05 / 0.19 | 0.07 / 0.18 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 196 | 0.03 / 0.15 | 0.06 / 0.20 | 0.10 / 0.28 | 0.14 / 0.30 | 0.02 / 0.02 |
+| 50 | 30 | 0.03 / 0.04 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 49 | 0.07 / 0.19 | 0.05 / 0.09 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 100 | 0.07 / 0.22 | 0.11 / 0.36 | 0.09 / 0.20 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 196 | 0.07 / 0.23 | 0.11 / 0.38 | 0.18 / 0.51 | 0.21 / 0.51 | 0.01 / 0.03 |
+| 100 | 30 | 0.01 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 49 | 0.11 / 0.04 | 0.03 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 100 | 0.12 / 0.06 | 0.20 / 0.09 | 0.09 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 196 | 0.13 / 0.07 | 0.22 / 0.12 | 0.32 / 0.20 | 0.35 / 0.20 | 0.01 / 0.01 |
+
+*`pooled`, without the rule, 95%*
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.03 / 0.15 | 0.05 / 0.20 | 0.07 / 0.20 | 0.01 / 0.01 | 0.00 / 0.00 |
+| 10 | 49 | 0.04 / 0.15 | 0.06 / 0.21 | 0.10 / 0.28 | 0.08 / 0.19 | 0.02 / 0.04 |
+| 10 | 100 | 0.04 / 0.16 | 0.06 / 0.22 | 0.11 / 0.30 | 0.15 / 0.34 | 0.17 / 0.34 |
+| 10 | 196 | 0.03 / 0.16 | 0.06 / 0.22 | 0.11 / 0.31 | 0.16 / 0.35 | 0.18 / 0.36 |
+| 50 | 30 | 0.06 / 0.17 | 0.08 / 0.25 | 0.08 / 0.22 | 0.00 / 0.01 | 0.00 / 0.00 |
+| 50 | 49 | 0.07 / 0.20 | 0.11 / 0.31 | 0.15 / 0.40 | 0.10 / 0.24 | 0.02 / 0.05 |
+| 50 | 100 | 0.07 / 0.22 | 0.11 / 0.36 | 0.17 / 0.49 | 0.21 / 0.53 | 0.23 / 0.53 |
+| 50 | 196 | 0.07 / 0.23 | 0.11 / 0.38 | 0.18 / 0.51 | 0.23 / 0.57 | 0.26 / 0.59 |
+| 100 | 30 | 0.09 / 0.04 | 0.10 / 0.03 | 0.09 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 49 | 0.12 / 0.05 | 0.16 / 0.05 | 0.20 / 0.05 | 0.12 / 0.02 | 0.02 / 0.00 |
+| 100 | 100 | 0.12 / 0.06 | 0.20 / 0.09 | 0.28 / 0.12 | 0.34 / 0.14 | 0.35 / 0.13 |
+| 100 | 196 | 0.13 / 0.07 | 0.22 / 0.12 | 0.32 / 0.20 | 0.40 / 0.24 | 0.43 / 0.24 |
+
+*`bmean`, without the rule, 95%*
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.01 / 0.04 | 0.01 / 0.06 | 0.01 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 49 | 0.00 / 0.04 | 0.01 / 0.06 | 0.02 / 0.03 | 0.05 / 0.00 | 0.02 / 0.00 |
+| 10 | 100 | 0.00 / 0.04 | 0.01 / 0.05 | 0.03 / 0.02 | 0.14 / 0.00 | 0.26 / 0.00 |
+| 10 | 196 | 0.00 / 0.04 | 0.01 / 0.05 | 0.04 / 0.01 | 0.20 / 0.00 | 0.37 / 0.00 |
+| 50 | 30 | 0.03 / 0.06 | 0.03 / 0.05 | 0.04 / 0.02 | 0.01 / 0.00 | 0.00 / 0.00 |
+| 50 | 49 | 0.03 / 0.06 | 0.04 / 0.04 | 0.09 / 0.02 | 0.12 / 0.00 | 0.03 / 0.00 |
+| 50 | 100 | 0.03 / 0.06 | 0.04 / 0.04 | 0.14 / 0.00 | 0.45 / 0.00 | 0.65 / 0.00 |
+| 50 | 196 | 0.02 / 0.06 | 0.04 / 0.03 | 0.17 / 0.00 | 0.63 / 0.00 | 0.86 / 0.00 |
+| 100 | 30 | 0.06 / 0.03 | 0.08 / 0.02 | 0.07 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 49 | 0.08 / 0.03 | 0.11 / 0.02 | 0.19 / 0.01 | 0.17 / 0.00 | 0.04 / 0.00 |
+| 100 | 100 | 0.08 / 0.03 | 0.14 / 0.01 | 0.37 / 0.00 | 0.72 / 0.00 | 0.83 / 0.00 |
+| 100 | 196 | 0.09 / 0.03 | 0.16 / 0.01 | 0.51 / 0.00 | 0.94 / 0.00 | 0.99 / 0.00 |
+
+*Lead, 99%*
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 49 | 0.01 / 0.03 | 0.02 / 0.05 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 100 | 0.01 / 0.04 | 0.03 / 0.11 | 0.05 / 0.14 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 196 | 0.01 / 0.05 | 0.02 / 0.11 | 0.07 / 0.22 | 0.12 / 0.27 | 0.02 / 0.02 |
+| 50 | 30 | 0.01 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 49 | 0.02 / 0.05 | 0.02 / 0.03 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 100 | 0.02 / 0.06 | 0.06 / 0.18 | 0.07 / 0.15 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 196 | 0.02 / 0.06 | 0.06 / 0.20 | 0.14 / 0.41 | 0.18 / 0.46 | 0.01 / 0.03 |
+| 100 | 30 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 49 | 0.03 / 0.01 | 0.01 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 100 | 0.03 / 0.01 | 0.09 / 0.02 | 0.06 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 196 | 0.03 / 0.01 | 0.10 / 0.03 | 0.23 / 0.10 | 0.29 / 0.14 | 0.01 / 0.01 |
+
+*`pooled`, without the rule, 99%*
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.01 / 0.05 | 0.03 / 0.10 | 0.04 / 0.12 | 0.00 / 0.01 | 0.00 / 0.00 |
+| 10 | 49 | 0.01 / 0.05 | 0.03 / 0.10 | 0.06 / 0.19 | 0.06 / 0.16 | 0.01 / 0.03 |
+| 10 | 100 | 0.01 / 0.05 | 0.03 / 0.12 | 0.07 / 0.23 | 0.12 / 0.29 | 0.14 / 0.31 |
+| 10 | 196 | 0.01 / 0.05 | 0.03 / 0.12 | 0.07 / 0.23 | 0.13 / 0.31 | 0.16 / 0.34 |
+| 50 | 30 | 0.02 / 0.04 | 0.04 / 0.09 | 0.05 / 0.10 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 49 | 0.02 / 0.05 | 0.05 / 0.14 | 0.10 / 0.26 | 0.08 / 0.17 | 0.01 / 0.03 |
+| 50 | 100 | 0.02 / 0.06 | 0.06 / 0.18 | 0.12 / 0.37 | 0.17 / 0.46 | 0.19 / 0.47 |
+| 50 | 196 | 0.02 / 0.06 | 0.06 / 0.20 | 0.14 / 0.41 | 0.20 / 0.52 | 0.23 / 0.54 |
+| 100 | 30 | 0.02 / 0.01 | 0.03 / 0.01 | 0.04 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 49 | 0.03 / 0.01 | 0.06 / 0.01 | 0.10 / 0.01 | 0.07 / 0.01 | 0.01 / 0.00 |
+| 100 | 100 | 0.03 / 0.01 | 0.09 / 0.02 | 0.19 / 0.05 | 0.25 / 0.07 | 0.26 / 0.07 |
+| 100 | 196 | 0.03 / 0.01 | 0.10 / 0.03 | 0.23 / 0.10 | 0.34 / 0.16 | 0.37 / 0.18 |
+
+*`bmean`, without the rule, 99%*
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.00 / 0.01 | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 10 | 49 | 0.00 / 0.01 | 0.00 / 0.01 | 0.00 / 0.00 | 0.01 / 0.00 | 0.00 / 0.00 |
+| 10 | 100 | 0.00 / 0.01 | 0.00 / 0.01 | 0.01 / 0.00 | 0.05 / 0.00 | 0.12 / 0.00 |
+| 10 | 196 | 0.00 / 0.01 | 0.00 / 0.01 | 0.01 / 0.00 | 0.10 / 0.00 | 0.25 / 0.00 |
+| 50 | 30 | 0.00 / 0.01 | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 50 | 49 | 0.00 / 0.01 | 0.01 / 0.01 | 0.02 / 0.00 | 0.04 / 0.00 | 0.01 / 0.00 |
+| 50 | 100 | 0.00 / 0.01 | 0.01 / 0.00 | 0.04 / 0.00 | 0.21 / 0.00 | 0.39 / 0.00 |
+| 50 | 196 | 0.00 / 0.01 | 0.01 / 0.00 | 0.06 / 0.00 | 0.42 / 0.00 | 0.71 / 0.00 |
+| 100 | 30 | 0.01 / 0.01 | 0.01 / 0.00 | 0.02 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 100 | 49 | 0.01 / 0.01 | 0.02 / 0.00 | 0.05 / 0.00 | 0.05 / 0.00 | 0.01 / 0.00 |
+| 100 | 100 | 0.01 / 0.00 | 0.03 / 0.00 | 0.13 / 0.00 | 0.42 / 0.00 | 0.57 / 0.00 |
+| 100 | 196 | 0.02 / 0.00 | 0.04 / 0.00 | 0.24 / 0.00 | 0.82 / 0.00 | 0.96 / 0.00 |
+
+**Fraction of surveys failing the 100-pair rule**
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.86 | 0.98 | 1.00 | 1.00 | 1.00 |
+| 10 | 49 | 0.55 | 0.64 | 1.00 | 1.00 | 1.00 |
+| 10 | 100 | 0.45 | 0.43 | 0.56 | 1.00 | 1.00 |
+| 10 | 196 | 0.42 | 0.39 | 0.37 | 0.43 | 0.95 |
+| 50 | 30 | 0.67 | 0.98 | 1.00 | 1.00 | 1.00 |
+| 50 | 49 | 0.01 | 0.60 | 1.00 | 1.00 | 1.00 |
+| 50 | 100 | 0.00 | 0.00 | 0.52 | 1.00 | 1.00 |
+| 50 | 196 | 0.00 | 0.00 | 0.00 | 0.10 | 0.95 |
+| 100 | 30 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 |
+| 100 | 49 | 0.09 | 0.86 | 1.00 | 1.00 | 1.00 |
+| 100 | 100 | 0.00 | 0.00 | 0.68 | 1.00 | 1.00 |
+| 100 | 196 | 0.00 | 0.00 | 0.00 | 0.13 | 0.97 |
+
+Without the rule a survey still needs a pair in every bin of every batch.
+That fails for 0.32–0.38 of the 10 km surveys even with 196 drifters (the
+cloud has not yet spread to 70 km in the first batch), and for nearly all
+n = 30 surveys of 2 yr or more.
+
+**Error estimate over true scatter** (`se_ratio`, 95%; `pooled` / `bmean`;
+1 is right, below 1 is overconfident; – where at most two surveys have an
+error)
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 10 | 30 | 0.38 / 0.56 | 0.39 / 0.68 | 0.33 / 0.82 | 0.29 / 1.01 | – / – |
+| 10 | 49 | 0.37 / 0.56 | 0.36 / 0.67 | 0.28 / 0.77 | 0.23 / 0.93 | 0.21 / 0.99 |
+| 10 | 100 | 0.36 / 0.55 | 0.35 / 0.64 | 0.25 / 0.71 | 0.16 / 0.80 | 0.14 / 0.89 |
+| 10 | 196 | 0.36 / 0.55 | 0.35 / 0.63 | 0.24 / 0.69 | 0.14 / 0.74 | 0.11 / 0.78 |
+| 50 | 30 | 0.46 / 0.67 | 0.45 / 0.81 | 0.44 / 0.95 | 0.43 / 0.98 | – / – |
+| 50 | 49 | 0.42 / 0.64 | 0.39 / 0.77 | 0.33 / 0.91 | 0.31 / 1.01 | 0.30 / 1.08 |
+| 50 | 100 | 0.40 / 0.62 | 0.33 / 0.72 | 0.24 / 0.83 | 0.19 / 0.95 | 0.17 / 1.01 |
+| 50 | 196 | 0.39 / 0.62 | 0.32 / 0.70 | 0.21 / 0.78 | 0.14 / 0.84 | 0.11 / 0.92 |
+| 100 | 30 | 0.70 / 0.77 | 0.77 / 0.88 | 0.84 / 0.95 | 0.88 / 1.03 | – / – |
+| 100 | 49 | 0.61 / 0.76 | 0.61 / 0.87 | 0.60 / 0.96 | 0.62 / 1.01 | 0.63 / 1.04 |
+| 100 | 100 | 0.53 / 0.74 | 0.48 / 0.84 | 0.40 / 0.96 | 0.36 / 1.05 | 0.35 / 1.05 |
+| 100 | 196 | 0.50 / 0.71 | 0.42 / 0.80 | 0.31 / 0.88 | 0.23 / 0.96 | 0.21 / 1.01 |
+
+**Bias: `mean3` over the reference by time since release**, n = 196, all
+tiles and releases pooled (standard error from the scatter between releases)
+
+| Days | 10 km | 50 km | 100 km | S1 at 40–45 km, 100 km box (cm/s) |
+|---|---|---|---|---|
+| 0–1 | no pairs | 0.76 (0.10) | 0.96 (0.03) | 0.00 |
+| 1–5 | 0.30 (0.22) | 1.93 (0.12) | 1.36 (0.05) | 0.82 |
+| 5–10 | −2.44 (0.51) | 0.15 (0.10) | 1.13 (0.04) | 1.34 |
+| 10–25 | −3.14 (0.27) | −0.94 (0.07) | −0.10 (0.04) | 1.01 |
+| 25–50 | −1.36 (0.14) | −0.23 (0.06) | 0.10 (0.03) | 0.66 |
+| 50–75 | −0.71 (0.10) | 0.03 (0.05) | 0.31 (0.03) | 0.54 |
+| 75–100 | −0.39 (0.09) | 0.17 (0.04) | 0.42 (0.03) | 0.46 |
+| 100–150 | −0.18 (0.06) | 0.30 (0.02) | 0.50 (0.02) | 0.38 |
+| 150–200 | 0.21 (0.04) | 0.56 (0.03) | 0.65 (0.02) | 0.29 |
+| 200–300 | 0.49 (0.02) | 0.67 (0.02) | 0.75 (0.01) | 0.19 |
+| 300–400 | 0.73 (0.02) | 0.80 (0.01) | 0.81 (0.01) | 0.11 |
+| 400–600 | 0.85 (0.01) | 0.85 (0.01) | 0.85 (0.01) | 0.07 |
+| 600–800 | 0.88 (0.01) | 0.87 (0.01) | 0.87 (0.01) | 0.04 |
+| 800–1095 | 0.89 (0.01) | 0.89 (0.01) | 0.89 (0.01) | 0.03 |
+
+- The bias reaches further than the pilot suggested: at 200–300 days the
+  ratio is 0.49, 0.67 and 0.75.
+- It levels off near 0.89, not 1 (0.89 ± 0.01 for all three boxes at
+  800–1095 d). E2 found 0.952 ± 0.010 on day 0, from interpolation and the
+  lattice; the rest is not explained. Gliders are also 5–10% low.
+- In the 10 km box at 1–5 days few drifters are 15 km apart yet; that
+  entry is unreliable (jackknife error 2.0, not 0.22).
+- n = 30 gives the same curve in the 10 and 50 km boxes, within about 2
+  combined errors after day 5. In the 100 km box it differs over the first
+  75 days (0.76 against 1.36 at 1–5 d, 0.24 against 0.10 at 25–50 d) and
+  agrees after that. More drifters do not remove the bias.
+
+**Smallest sufficient designs** (`mean3`; all others: not reached in 3 yr)
+
+| Estimate, rule | Level | Box, n | 0.68 | 0.90 | 0.95 |
+|---|---|---|---|---|---|
+| `pooled`, with or without (lead: with) | 95%, 99% | all | – | – | – |
+| `bmean`, with | 95%, 99% | 100 km, 196 | 2 yr | – | – |
+| `bmean`, without | 95% | 100 km, 196 | 2 yr | 2 yr | 3 yr |
+| `bmean`, without | 95% | 100 km, 100 | 2 yr | – | – |
+| `bmean`, without | 95% | 50 km, 196 | 3 yr | – | – |
+| `bmean`, without | 99% | 100 km, 196 | 2 yr | 3 yr | 3 yr |
+| `bmean`, without | 99% | 50 km, 196 | 3 yr | – | – |
+
+**Beside gliders and full sampling** (`mean3`, 95%, positive / negative)
+
+| Design | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|
+| Full sampling, 100 km | 0.18 / 0.01 | 0.29 / 0.01 | 0.47 / 0.00 | 0.72 / 0.00 | 0.84 / 0.00 |
+| 10 gliders, 100 km | 0.12 / 0.02 | 0.19 / 0.02 | 0.28 / 0.01 | 0.44 / 0.00 | 0.59 / 0.00 |
+| 50 gliders, 100 km | 0.14 / 0.02 | 0.23 / 0.01 | 0.37 / 0.01 | 0.60 / 0.00 | 0.75 / 0.00 |
+| 196 drifters, 100 km: **lead** | 0.13 / 0.07 | 0.22 / 0.12 | 0.32 / 0.20 | 0.35 / 0.20 | 0.01 / 0.01 |
+| 196 drifters, 100 km: `pooled`, no rule | 0.13 / 0.07 | 0.22 / 0.12 | 0.32 / 0.20 | 0.40 / 0.24 | 0.43 / 0.24 |
+| 196 drifters, 100 km: `bmean`, no rule | 0.09 / 0.03 | 0.16 / 0.01 | 0.51 / 0.00 | 0.94 / 0.00 | 0.99 / 0.00 |
+| 30 drifters, 100 km: **lead** | 0.01 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 30 drifters, 100 km: `pooled`, no rule | 0.09 / 0.04 | 0.10 / 0.03 | 0.09 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 30 drifters, 100 km: `bmean`, no rule | 0.06 / 0.03 | 0.08 / 0.02 | 0.07 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 |
+
+**Against full sampling of the same tile and days** (100 d). Every one of
+the 5300 surveys found its partner, with the same x0, y0 and last day.
+
+| Box, n = 196 | Drifter mean over full mean | Scatter, drifter / full (in units of the reference) | Correlation |
+|---|---|---|---|
+| 10 km | −1.97 ± 0.08 | 5.05 / 1.31 | 0.03 |
+| 50 km | −1.22 ± 0.04 | 2.86 / 1.31 | 0.08 |
+| 100 km | 0.08 ± 0.02 | 1.28 / 1.31 | 0.12 |
+
+Over 100 days a drifter survey says almost nothing about its own tile, even
+from the 100 km box. The outcome tables are in the log.
+
+**Scatter between release days.** For designs with `f_pos` between 0.05 and
+0.95, the standard deviation of `f_pos` across releases is 0.83–1.42 times
+the binomial value (median near 1.0–1.1). Releases 100 days apart overlap
+in time for T > 100 d, and all tiles share one domain, so neither the
+surveys nor the releases are independent. The intervals above are therefore
+too narrow, most of all for long surveys.
+
+**`eps`** gives the same picture: best lead value 0.346 (0.339–0.353), same
+design; the same smallest sufficient designs (95%, positive / negative).
+
+| Box (km) | n | 100 d | 182 d | 1 yr | 2 yr | 3 yr |
+|---|---|---|---|---|---|---|
+| 50, lead | 196 | 0.07 / 0.23 | 0.12 / 0.38 | 0.18 / 0.51 | 0.21 / 0.50 | 0.01 / 0.03 |
+| 100, lead | 196 | 0.13 / 0.07 | 0.22 / 0.13 | 0.32 / 0.21 | 0.35 / 0.21 | 0.01 / 0.01 |
+| 50, `bmean`, no rule | 196 | 0.03 / 0.06 | 0.04 / 0.03 | 0.18 / 0.00 | 0.64 / 0.00 | 0.87 / 0.00 |
+| 100, `bmean`, no rule | 196 | 0.09 / 0.03 | 0.16 / 0.01 | 0.52 / 0.00 | 0.94 / 0.00 | 0.99 / 0.00 |
+
+
+### Execution 5 (2026-12-27, Opus 5.6 on `profx`): figures
+
+`py/figs_drifter_howbig.py all` (10 s) makes eight files in `Figures_new/`.
+Log, with the numbers quoted below that are not in the tables of
+Execution 4: `Outputs/figs_drifter_howbig.log`.
+
+- `fig_drifter_sign.png`. With the lead choices no design comes near 0.90
+  (best 0.35: 196 drifters, 100 km, 2 yr); pooled without the rule, up to 0.59
+  of surveys report the wrong sign (50 km, 3 yr); only `bmean` without the
+  rule crosses 0.90, for 196 drifters from a 100 km box at 2 and 3 yr.
+- `fig_drifter_sign_99.png`. The same picture at 99%; the one cell above 0.90
+  is `bmean` without the rule, 196 drifters, 100 km, 3 yr (0.96).
+- `fig_drifter_ensemble.png`. The median survey of 196 drifters does not
+  follow the truth: in 15–70 km it is negative at every T for the 10 and
+  50 km boxes, and at most 0.26e-5 m³ s⁻³ for the 100 km box (truth: rising
+  to about 2e-5); beyond 200 km it is −1 to −2e-5 for every box, where the
+  truth is near zero.
+- `fig_drifter_ensemble_n30.png`. With 30 drifters the medians are similar and
+  the scatter is larger: more drifters reduce the noise, not the bias.
+- `fig_drifter_vs_full.png`. With the lead choices drifters stay below full
+  sampling at every T and drop to zero as the 100-pair rule fails; they report
+  the wrong sign in up to 0.59 of surveys, against at most a few per cent for
+  gliders and full sampling.
+- `fig_drifter_paircounts.png`. The drifters disperse: for the 100 km box the
+  pairs per day in 15–70 km fall from 12408 to 1739, 331 and 98 at days 0,
+  100, 365 and 1094 (n = 196), and the 15–20 km bin is the first to fail the
+  100-pair rule.
+- `fig_drifter_tracks.png`. In this release the 100 km lattice has left its
+  box in filaments by day 10, and the 10 km cluster is still one filament at
+  day 25; after a year both are spread over the scale of the domain.
+- `fig_drifter_bias.png`. `mean3` falls to −0.1 (100 km), −0.9 (50 km) and
+  −3.1 (10 km) times the reference at 10–25 days, while pairs separate on
+  average (S1 > 0), and climbs back to about 0.9 only after a year or more.
+
+**Differences from the prompt, for legibility.**
+- `fig_drifter_paircounts`, left: the axis is days since release + 1, so that
+  day 0 shows on a logarithmic axis. Middle: linear below 1 pair, to show 0.
+- `fig_drifter_bias`: the 10 km box at 1–5 days has very few pairs, and the
+  release scatter (0.22) understates its error (jackknife 1.98). Those points
+  are open and carry the jackknife error. Do not read a value from them.
+- `fig_drifter_ensemble*`: median and band are drawn only where at least half
+  of the surveys have 100 pairs (this removes one bin, in two panels of
+  n = 30). The y range is set by the band below 75 km, so wide bands beyond
+  it are cut.
+- `fig_drifter_sign*`: the 0.90 boundary is drawn only on the rows of `f_pos`.
+
+**How to read the `bmean` curves.** They pass full sampling at 2–3 yr because
+the drifters by then sample far more of the domain than one 100 km box, and
+because `bmean` gives the biased early batches less weight than `pooled` does.
+They hold only without the 100-pair rule, and rest on 46 and 43 overlapping
+releases of one model run.
+
+No questions for JXP.
+
 ## Logs
 
 ### 2026-12-25 (Document created — context, drifter inventory, first questions)
@@ -1752,3 +2243,133 @@ of it k = 53 on one Julia process); then `qg_drifter_sf_m1_note.py`.
   they are too small.
 
 **Next.** JXP answers questions 1–3 of Execution 2; then prompt 3.
+
+### 2026-12-26 (Execution prompt 3 — production driver tested, full run launched)
+
+Model: Claude Opus 5.6. Machine: `profx`, `ocean14`, Julia 1.12.5.
+
+**Read.** JXP's three answers in Execution 2: production approved; day-0
+pairs on a bin edge left to round-off; pre-launch test with k = 1 and 2.
+
+**Code.** `py/qg_drifter_sf.py`: production driver added (`out_file`,
+`write_release`, `run`, `pretest`, `pretest_k21`, command line `run`); the
+engine functions of prompt 2 are unchanged. New `nohup_qg_drifter_sf.sh`.
+
+**Ran.** `pretest` (16:31–17:12; stopped by a fault in its own comparison),
+`run --k 21` into a scratch directory and `pretest_k21` (17:12–17:21). Then
+the launch: 17:21, process id 1162488, 53 releases, 10 processes, 7979 GB
+free.
+
+**Learned.** See Execution 3 in Q&A / Results.
+
+**Choices of mine.**
+- k = 21 is not advected again: its Level-0 file comes from the
+  trajectories saved in prompt 1.
+- A failed release is written to the log as `ERROR` and the others go on.
+- Releases are done longest first.
+
+**Not checked.**
+- The driver with ten Julia processes at once before the launch (time and
+  memory).
+- `pretest` as a whole was not run again after its correction; the parts
+  after the stop were run by `pretest_k21`.
+- The production files themselves: prompt 4 verifies them first.
+
+**Finished.** 2026-12-27 05:51, 12.5 h, 53 releases, no errors; 31 GB. Ten
+releases at once took about 2.5 h; peak memory about 10 GB for each Julia
+and 10 GB for each Python process.
+
+**Next.** Prompt 4.
+
+### 2026-12-27 (Execution prompt 4 — tables: realizations, rates, bias)
+
+Model: Claude Opus 5.6. Machine: `profx`, `ocean14`.
+
+**Read.** This document (no open questions, no new answers);
+`qg_glider_howbig.py`, `qg_howbig_sign.py`, `qg_howbig.wilson`; the glider
+and Eulerian tables.
+
+**Code.** New `py/qg_drifter_howbig.py`; no existing module changed.
+
+**Ran.** `python qg_drifter_howbig.py all`, twice, 1.2 min each on 10
+processes (the second time after I improved the printed report; all CSV
+tables came out identical). Curves (60 files, 206 MB) and
+`qg_drifter_howbig_sums.npz` are in `$OS_DATA/QG/DrifterSF/`.
+
+**Learned.** See Execution 4 in Q&A / Results. No design establishes the
+sign with the lead choices (best 0.35); the wrong sign is reported in up to
+0.51 of surveys (0.59 without the rule); `bmean` without the 100-pair rule reaches 0.94 at 2 yr for
+196 drifters from a 100 km box.
+
+**Choices of mine.**
+- The outcome columns of the realization table are +1, 0, −1 without the
+  100-pair rule; the rule is applied through the column `under`.
+- `x_mean`, `x_std` and the median `se` use every survey with a finite
+  value, also under-sampled ones, for both rules.
+- The bias error uses only releases that cover the whole age class; a
+  jackknife over releases is given beside it.
+- The curve files also hold the smallest pair count per bin in any batch,
+  which prompt 5 needs for `fig_drifter_paircounts`.
+
+**Not checked.**
+- Why the late `mean3` stays 11% below the reference.
+- How many independent surveys there are at 2 and 3 yr; the `bmean` rates
+  there rest on 46 and 43 overlapping releases of one model run.
+- K3 covers one release and one tile. For the other files only the totals,
+  finite values and pair limits were checked.
+
+**Next.** Prompt 5 (figures).
+
+### 2026-12-27 (Execution prompt 5 — figures)
+
+Model: Claude Opus 5.6. Machine: `profx`, `ocean14`.
+
+**Read.** This document (no open questions, no new answers);
+`figs_howbig.py`, `figs_glider_howbig.py`, `figs_glider_more.py`.
+
+**Code.** New `py/figs_drifter_howbig.py`; no existing module changed.
+`cell_boundary`, `savefig`, `T_LABELS`, `STAT_LABEL`, `LEAD` and the colour
+scale are imported; `n_color` and `nt_grid` are local versions, because the
+glider ones assume 20, 30 and 50 gliders.
+
+**Ran.** `python figs_drifter_howbig.py all`, three times, 10 s each. I looked
+at all eight figures after the first run, and changed two:
+`fig_drifter_paircounts` (legends covered curves) and
+`fig_drifter_ensemble_n30` (thin curves hid the band). I looked at those two
+again. The third run only added the printed numbers.
+
+**Learned.** See Execution 5 in Q&A / Results. The bias is nearly the same for 30 and
+196 drifters, and the median survey is also negative beyond 200 km.
+
+**Not checked.**
+- `fig_drifter_tracks` shows one tile of one release; it is an illustration.
+- The cause of the negative `duL3_c` beyond 200 km in the pooled surveys was
+  not studied. The early, dispersing pairs are the likely one.
+
+**Next.** Prompt 6 (summary).
+
+### 2026-12-27 (Execution prompt 6 — summary; the six prompts are done)
+
+Model: Claude Opus 5.6. Machine: `profx`.
+
+**Read.** This document (no open questions, no new answers);
+`Outputs/qg_drifter_howbig_*.csv`; `Outputs/qg_drifter_inventory.log`; the
+drifter passages of the paper, from `~/Downloads/energy_cascade.pdf`
+(compiled 2026-11-13), because the Overleaf folder `Energy_Cascade` is not
+on `profx`.
+
+**Written.** `### Results: drifters` at the end of `## Context`: rates,
+eight findings, what was not checked, what remains, and the sentences of the
+paper with the measured numbers. No new analysis, no new code, no change to
+the paper. All numbers come from the existing tables and logs.
+
+**Learned.** The paper's conclusion on drifters holds at 100 days, now from
+5300 surveys per design instead of two. Its explanation is incomplete:
+drifters are also biased towards a negative third moment in the first months,
+and report the wrong sign 2.5 to 3 times as often as ten gliders (0.06–0.07
+against 0.024, 100 km box).
+
+**Not checked.** The quoted sentences against the current `.tex`.
+
+**Next.** JXP: the five points under "What remains before this can go into
+the paper".
